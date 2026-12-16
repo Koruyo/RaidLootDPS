@@ -1,0 +1,3 @@
+local _,D=...
+D.progressRows={}
+D.simTimes={}

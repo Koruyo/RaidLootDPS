@@ -1,0 +1,65 @@
+## Interface: 16001
+## Title: |cff36d5bcRaidLoot|rDPS
+## Notes: Raid loot priorities and personal shaman comparisons. /rld raid
+## Notes-deDE: Beuteprioritäten aller Klassen und persönliche Schamanenvergleiche. /rld raid
+## Author: Koruyo
+## Version: 0.23.2
+## IconTexture: Interface\Icons\Spell_Nature_Lightning
+## OptionalDeps: Auctionator, LFL
+## SavedVariablesPerCharacter: RaidLootDPSDB
+
+Data.lua
+Enchants.lua
+Builds.lua
+Wolf.lua
+Goals.lua
+Offspec.lua
+Talents.lua
+Guard.lua
+GuardFree.lua
+Darkspear.lua
+PvP.lua
+Farm.lua
+Weekly.lua
+Battles.lua
+Stats.lua
+CasterSets.lua
+Caster.lua
+SimResults.lua
+TalentResults.lua
+GearResults.lua
+Equipment.lua
+GearSets.lua
+ProgressResults.lua
+MetaSets.lua
+MultiResults.lua
+AllroundResults.lua
+NightResults.lua
+ReferenceProfiles.lua
+Professions.lua
+Meta.lua
+Live.lua
+Core.lua
+Widgets.lua
+Settings.lua
+Catalog.lua
+RaidData.lua
+MemberData.lua
+MemberResults.lua
+Members.lua
+ItemPreview.lua
+Sorting.lua
+Raid.lua
+Research.lua
+ResultIndex.lua
+SwitchResults.lua
+SwitchExamples.lua
+GuardSwitch.lua
+Switch.lua
+Ready.lua
+SwitchPopup.lua
+Bosses.lua
+Search.lua
+GearView.lua
+Progress.lua
+UI.lua
