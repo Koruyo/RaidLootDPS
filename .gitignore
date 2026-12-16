@@ -9,3 +9,4 @@ SavedVariables/
 WTF/
 cache*/
 __pycache__/
+.release/

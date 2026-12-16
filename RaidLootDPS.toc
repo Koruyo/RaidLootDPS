@@ -1,9 +1,10 @@
 ## Interface: 16001
 ## Title: |cff36d5bcRaidLoot|rDPS
-## Notes: Raid loot priorities and personal shaman comparisons. /rld raid
-## Notes-deDE: Beuteprioritäten aller Klassen und persönliche Schamanenvergleiche. /rld raid
+## Notes: BiS gear, upgrade estimates and raid loot priorities for all classes and specializations. /rld sims
+## Notes-deDE: BiS, Upgrades und Beuteprioritäten für alle Klassen und Spezialisierungen. /rld sims
 ## Author: Koruyo
-## Version: 0.23.2
+## Version: 0.23.3
+## X-Website: https://github.com/Koruyo/RaidLootDPS
 ## IconTexture: Interface\Icons\Spell_Nature_Lightning
 ## OptionalDeps: Auctionator, LFL
 ## SavedVariablesPerCharacter: RaidLootDPSDB

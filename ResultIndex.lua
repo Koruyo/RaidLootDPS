@@ -10,8 +10,10 @@ function D.classProfiles()
 end
 function D.defaultResearchSpec()
  local specs=D.classProfiles()
+ local detected=D.ownRaidSpec()
+ if detected then return detected end
  if specs[1]==25 then return 26 end
- return D.ownRaidSpec() or specs[1] or 26
+ return specs[1] or 26
 end
 local function remember(id,slot,personal)
  local meta=(D.nightItems or {})[id] or {}

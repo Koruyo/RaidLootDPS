@@ -1,5 +1,10 @@
 # RaidLootDPS
 
+## 0.23.3 — 2026-12-16
+
+- Open the simulation browser on the detected specialization for every class, including Elemental and Restoration Shamans. Enhancement remains the Shaman fallback when talents cannot be read.
+- Clarify class coverage in the addon list and prepare automated WoW Forever packaging.
+
 ## 0.23.2 — 2026-12-16
 
 First GitHub release for WoW Forever 1.60.1 (Interface 16001).

@@ -1,4 +1,10 @@
-# RaidLootDPS 0.23.2
+# RaidLootDPS 0.23.3
+
+<img src="assets/logo.png" width="100" alt="RaidLootDPS">
+
+**BiS, Upgrades und Raidbeute für alle neun Klassen und ihre Spezialisierungen in WoW Forever.** Mit `/rld sims` öffnest du die erkannte Spezialisierung und kannst jedes Profil auswählen. Katze und Bär haben eigene Profile. Für Wiederherstellungsdruiden gibt es einen Guide und ein vereinfachtes Modell. Persönliche Set- und Skillungsvergleiche sind bisher auf Schamanen beschränkt.
+
+[Download](https://github.com/Koruyo/RaidLootDPS/releases/latest) · [Änderungen](CHANGELOG.md) · [CurseForge einrichten](docs/VEROEFFENTLICHEN.md)
 
 ## Installation
 
@@ -235,3 +241,7 @@ Mit 19/32/0 und 2/2 Geisterwolf erreichen alle fünf Sets mindestens 80 Hit. Die
 ## 0.5.1 · Gegenstandsvorschau
 
 In Drops, BiS, Katalog und Raidübersicht zeigt der Mauszeiger den WoW-Gegenstandstooltip mit den RaidLootDPS-Vergleichen. Strg + Linksklick auf eine Itemzeile öffnet die Anprobe für sichtbare Ausrüstung. Bei Tokens in der persönlichen Liste gilt die Belohnung der gewählten Rolle. Das normale Anklicken und die Chatbuttons bleiben unverändert.
+
+## Quellen
+
+Die Referenzwerte stammen aus [WoWSims Forever](https://github.com/wowsims/forever) ([MIT-Lizenz](WoWSims-LICENSE.txt)). Für Wiederherstellungsdruiden gibt es zusätzlich den [Guide von wowtbc.gg](https://wowtbc.gg/warcraftforever/bis-list/restoration-druid/).
