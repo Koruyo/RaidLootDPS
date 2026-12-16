@@ -56,19 +56,20 @@ local function fill(f,alpha)
  t:SetAllPoints();t:SetColorTexture(.04,.105,.15,alpha);return t
 end
 local function info(tt,r)
+ D.rewardTip(tt,r.key)
  if not D.skillAllowed(r.key) then
   tt:AddLine("RaidLootDPS · Ingenieurskunst 230 erforderlich",1,.77,.3)
   return
  end
  local first=role or 1
  local selected=D.forRole(r,first)
- D.section(tt,"Deine Bewertung   ·   "..(first==1 and D.labels[r.mode] or D.casterLabel(first)))
+ D.section(tt,"Deine Bewertung   ·   "..D.setScenarioLabel(first,selected.mode))
  local function result(i)
   local item=D.forRole(r,i)
   local _,value,_,tag=D.rating(item,i)
   local delta=value and D.metric(value,i) or D.inSet(item,i) and "Im Set" or "keine Sim"
   if value and value<0 then delta="|cffff9785"..delta.."|r" end
-  D.pair(tt,"|T"..D.roleIcons[i]..":15|t "..D.roles[i].."   "..tag,delta.."  ·  "..D.gearLabel(i))
+  D.pair(tt,"|T"..D.roleIcons[i]..":15|t "..D.roles[i]..(i~=first and " · "..D.setScenarioLabel(i,item.mode) or "").."   "..tag,delta.."  ·  "..D.gearLabel(i))
   if item.key~=item.id then tt:AddLine("    "..item.item.name,.78,.85,.93,true) end
  end
  result(first)
@@ -94,7 +95,7 @@ local function info(tt,r)
   D.pair(tt,"Vollständiges BiS-Set",goal.hit.."/"..(goal.cap or D.hitCap).." Hit")
  end
  if first==1 then
-  D.aoeTip(tt,selected.key)
+  if not D.weaponTip(tt,selected.key) then D.aoeTip(tt,selected.key) end
   local best,data=D.wolfAdvice()
   if data and (data.raw or best~=D.direction().target) then
    for n,path in ipairs(data.routes) do
@@ -127,7 +128,10 @@ local function attach()
   local id=data and D.safe(data.id)
   if not id and tt.GetItem then local _,l=tt:GetItem();id=D.linkID(l) end
   if id and onShaman() and (D.loot[id] or D.tokens[id]) then info(tt,D.compare(id)) end
-  if id then D.raidTip(tt,id) end
+  if id then
+   if not onShaman() or not (D.loot[id] or D.tokens[id]) then D.rewardTip(tt,id) end
+   D.raidTip(tt,id)
+  end
  end
  if TooltipDataProcessor and Enum and Enum.TooltipDataType then
   TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item,function(tt,data) pcall(post,tt,data) end)
@@ -140,13 +144,60 @@ end
 local win,refresh
 local tab,page,sort,slotIdx=1,1,1,1
 local slots={0,1,2,3,4,5,6,7,9,10,15}
-local sorts={"DPS / Gold","DPS absteigend","Preis aufsteigend","Preis absteigend","DPS aufsteigend","Name A–Z","Slot"}
+local sorts={"DPS / Gold","DPS absteigend","Preis aufsteigend","Preis absteigend","DPS aufsteigend","Name A–Z","Slot","Restkosten ↑","Restkosten ↓"}
 local function order()
  local n=D.db.sortBy and D.db.sortBy[tab]
  return D.sortChoices(tab,tab==7 and 1 or role)[n] and n or 1
 end
 local names={"Drops","BiS","Katalog","Enchants","Talente","Optionen","Wechselcheck","Bosse","AoE-Set","PvP-Farm","Ausrüstung"}
 local bisView=1
+local materialMode=1
+local materialModes={"Alle Bestände","Nur Taschen","Inkl. Bank","Mats fehlen"}
+local function matchesStock(stock)
+ return materialMode==1 or stock.state=="bags" and materialMode<=3
+  or materialMode==3 and stock.state=="bank" or materialMode==4 and stock.state=="missing"
+end
+local function gold(copper)
+ if not copper then return "Preis fehlt" end
+ if copper==0 then return "0 G" end
+ if copper<100 then return copper.." K" end
+ return (("%.2f G"):format(copper/10000):gsub("%.",","))
+end
+local function enchantMark(e)
+ local slot,id=e[1],e[2]
+ local set=D.gearSets and D.gearSets[1]
+ local saved=set and (set.gear[slot] or 0)>0 and not (set.unknown and set.unknown[slot]) and set.worn[slot]==id
+ if D.actualGear and (D.actualGear[slot] or 0)>0 and D.actualEnch[slot]==id then
+  return "|TInterface\\RaidFrame\\ReadyCheck-Ready:16|t |cff69f59b"..e[3].."|r","|cff69f59bAktiv|r",
+   saved and "Aktuell angelegt und im Verstärker-Set" or "Aktuell angelegt"
+ elseif saved then
+  return "|cff76caff"..e[3].."|r","|cff76caffEnh-Set|r","Im gespeicherten Verstärker-Set"
+ end
+ return e[3],""
+end
+local function materialTip(tt,e,stock)
+ D.section(tt,"Material für 1×   ·   "..stock.label)
+ local cached,unknown=false,false
+ for _,id in ipairs(stock.ids) do
+  local m,need=stock.counts[id],e[5][id]
+  local left=m.bags and math.max(0,need-m.bags)
+  local status
+  if not left then status="Bestand unbekannt"
+  elseif left==0 then status="|cff65f5cbBereit|r"
+  elseif not m.bank then status="|cffffd372"..left.." offen · Bank prüfen|r"
+  elseif left<=m.bank then status="|cff76caff"..left.." abholen|r"
+  else status="|cffff9075"..(left-m.bank).." fehlen|r · "..gold(stock.costs[id]) end
+  local name=lookup(id) or ("Item "..id)
+  D.pair(tt,"|T"..icon(id)..":16|t "..name.." × "..need,
+   "Tasche "..(m.bags or "?").."   Bank "..(m.bank or "?")..(m.cached and "*" or "").."   "..status)
+  if m.cached then cached=true end
+  if not left or left>0 and not m.bank then unknown=true end
+ end
+ D.pair(tt,"Restkosten · Auctionator",unknown and "Bestand prüfen" or gold(stock.rest))
+ if cached then tt:AddLine("* Letzter gespeicherter Bankbestand.",.65,.8,1) end
+ if unknown then tt:AddLine("Öffne die Bank, um fehlende Bestände zu prüfen.",1,.83,.49) end
+ tt:AddLine(" ")
+end
 local bisOnly=true
 local bisSort=7
 local function resetEdit()
@@ -287,8 +338,9 @@ local function make()
  local slotNames={}
  for i,k in ipairs(slots)do slotNames[i]=D.slot[k] or "Alle Slots" end
  f.slot=dropdown(702,-68,154,slotNames,function()return slotIdx end,function(i)slotIdx=i end)
- f.bis=button(f,194,-68,150,"BiS pro Slot",function()bisOnly=true;page=1;resetEdit();refresh()end)
- f.list=button(f,350,-68,150,"Liste",function()bisOnly=false;page=1;resetEdit();refresh()end)
+ f.bis=button(f,194,-68,108,"BiS pro Slot",function()bisOnly=true;page=1;resetEdit();refresh()end)
+ f.list=button(f,307,-68,63,"Liste",function()bisOnly=false;page=1;resetEdit();refresh()end)
+ f.materialFilter=dropdown(375,-68,164,materialModes,function()return materialMode end,function(i)materialMode=i end)
  f.note=label(f,194,-111,662,"GameFontHighlightSmall")
  f.roles={}
  for i,name in ipairs(D.roles) do
@@ -421,6 +473,11 @@ local function make()
   D.db.profile=D.db.guardPreview and (D.db.noFocus and 7 or 6) or D.db.noFocus and 5 or D.db.noWolf and 3 or 4
   role=1;D.db.role=1;D.prepare();pickTab(2)
  end)
+ f.instance=button(f,194,-166,314,"BiS nach Instanz  >",function(self)
+  f.menu:open(self,D.instanceNames,1,function(i)
+   if i>1 then D.openResearch(({26,25,27})[role],1,i) end
+  end,215)
+ end,24)
  f.ownership=dropdown(548,-166,162,{"Alle BiS-Teile","Nur fehlende","Nur vorhandene"},function()return bisView end,function(i)bisView=i end)
  f.head={}
  for i,x in ipairs({194,548,716}) do f.head[i]=label(f,x,-174,i==1 and 340 or 145,"GameFontNormalSmall") end
@@ -460,7 +517,7 @@ local function make()
    info(tt,self.r)
    D.raidTip(tt,self.r.id)
   end
-  row:SetScript("OnHide",D.leaveItem)
+  row:SetScript("OnHide",function(self) D.leaveItem(self);if GameTooltip.GetOwner and GameTooltip:GetOwner()==self then GameTooltip:Hide() end end)
   row:SetScript("OnEnter",function(self)
    if self.r then return D.showItem(self) end
    local tt=GameTooltip
@@ -468,7 +525,9 @@ local function make()
    if self.e then
     local e=self.e
     tt:AddLine(e[3],1,.85,.45);tt:AddLine("Effekt "..e[2].." • "..self.src,.6,.87,1)
-    for k,n in pairs(e[5]) do D.pair(tt,lookup(k) or ("Item "..k),n.." ×") end
+    if self.enchantStatus then D.pair(tt,D.slot[e[1]],self.enchantStatus) end
+    if self.score then D.pair(tt,"DPS pro Gold · Gesamtpreis",self.score) end
+    materialTip(tt,e,self.stock)
     tt:AddLine("BiS für diesen Slot   ·   "..self.best,1,.83,.49,true)
     tt:AddLine("Klicken zum Überschreiben des Gesamtpreises.",.4,1,.8)
    end
@@ -543,8 +602,9 @@ local function rowsForTab(matches)
  end
  if tab==4 then
   local by=bisOnly and bisSort or sort
-  local rows=D.ranking(by,slots[slotIdx]~=0 and slots[slotIdx] or nil)
-  local best,out={},{}
+  local prices={}
+  local rows=D.ranking(by,slots[slotIdx]~=0 and slots[slotIdx] or nil,prices)
+  local best,out,stockCache={},{},{}
   for _,v in ipairs(rows) do
    local k=v.e[1];local old=best[k]
    if not old or v.e[4]>old.e[4] or v.e[4]==old.e[4] and (v.cost or math.huge)<(old.cost or math.huge) then best[k]=v end
@@ -552,10 +612,19 @@ local function rowsForTab(matches)
   for _,v in ipairs(rows) do
    local top=best[v.e[1]]
    v.gap=top.e[4]-v.e[4];v.top=top.e[3]
-   if not bisOnly or top==v then out[#out+1]=v end
+   if not bisOnly or top==v then
+    v.stock=D.enchantStock(v.e,stockCache,prices)
+    if matchesStock(v.stock) then out[#out+1]=v end
+   end
   end
   if by>=4 then
    table.sort(out,function(a,b)
+    if (by==8 or by==9) and a.stock.rest~=b.stock.rest then
+     local x,y=a.stock.rest,b.stock.rest
+     if not x or not y then return x~=nil end
+     if by==8 then return x<y end
+     return x>y
+    end
     if by==4 and a.cost~=b.cost then return (a.cost or -1)>(b.cost or -1) end
     if by==5 and a.e[4]~=b.e[4] then return a.e[4]<b.e[4] end
     if by==6 and a.e[3]~=b.e[3] then return a.e[3]<b.e[3] end
@@ -645,6 +714,8 @@ refresh=function()
  f.options:SetShown(opts);f.catalog:SetShown(tab==3)
  f.hitHelp:SetShown(talents and not f.advising);f.buildBis:SetShown(talents and not f.advising)
  f.heading:SetText(f.showProgress and "Simulation" or names[tab])
+ f.instance:SetShown(tab==2)
+ if tab==2 then f.instance:SetText("BiS · "..D.setScenarioLabel(role).."   |   Instanz wählen  >") end
  f.status:SetText(D.syncStatus())
  f.tabs[1]:SetText("Drops   "..#D.history)
  f.note:SetShown(tab~=3 and (tab<=5 or collect or farm));f.hint:SetShown(tab<=5 or collect or farm);f.input:SetShown(tab<=5 or collect or farm)
@@ -691,7 +762,8 @@ refresh=function()
  end
  for _,b in ipairs({f.withWolf,f.noWolf,f.free,f.guard,f.guardFree})do b:SetShown(talents and not f.advising)end
  for _,b in ipairs({f.copy,f.panel,f.treeButton}) do b:SetShown(talents) end
- for _,b in ipairs({f.bis,f.list,f.slot})do b:SetShown(ench)end
+ f.materialFilter:SetText(materialModes[materialMode].."  >")
+ for _,b in ipairs({f.bis,f.list,f.slot,f.materialFilter})do b:SetShown(ench)end
  if bisOnly then f.bis:LockHighlight();f.list:UnlockHighlight() else f.list:LockHighlight();f.bis:UnlockHighlight() end
  for i,b in ipairs(f.roles) do
   b:SetShown(tab<=3)
@@ -715,7 +787,7 @@ refresh=function()
  elseif farm then f.note:SetText(D.farmSummary(D.db.farmSource or 1))
  elseif collect then
   local goal,exact=D.bisSet()
-  f.note:SetText("Zusätzlich zu 1 Ziel   ·   "..owned.." von "..total.." vorhanden   ·   "..(total-owned).." offen   ·   "..goal.hit.." Hit"..(exact and "" or "   ·   Referenzprofil"))
+  f.note:SetText(D.setScenarioLabel(1).."   ·   Zusätzlich zu 1 Ziel   ·   "..owned.." von "..total.." vorhanden   ·   "..(total-owned).." offen   ·   "..goal.hit.." Hit"..(exact and "" or "   ·   Referenzprofil"))
  elseif tab==2 and role~=1 then
   local goal=D.casterGoal(role)
   local sets=D.casterSets[role][D.casterMode(role)]
@@ -724,7 +796,7 @@ refresh=function()
   local goal,exact=D.bisSet()
   local count=0
   for _,id in ipairs(goal.gear) do if D.pvpRank(id) then count=count+1 end end
-  local power=goal.night and ("Nachtlauf · "..D.number(goal.dps).." DPS") or exact and D.number(goal.dps).." DPS (Sim)" or "Vergleichsprofil"
+  local power=goal.night and ((exact and "Nachtlauf · " or "Referenz · ")..D.number(goal.dps).." DPS") or exact and D.number(goal.dps).." DPS (Sim)" or "Vergleichsprofil"
   f.note:SetText("Dein Gear   "..(D.gearHit() or "?").."/"..D.hitCap.." Hit     ·     |cff65f5cbBiS-Set   "..goal.hit.."/"..(goal.cap or D.hitCap).." Hit|r     ·     "..power.."     ·     "..count..(count==1 and " PvP-Teil" or " PvP-Teile"))
  elseif ench and (D.useGuard() or D.activeBuild()=="19/32/0 Wolf") then
   f.note:SetText("Enchant-Referenz   ·   17/31/3 mit Wolf   ·   Startausrüstung   ·   1 Ziel")
@@ -744,6 +816,7 @@ refresh=function()
  end
  local empty=listing and #a==0
  f.empty:SetShown(empty);f.empty:SetText(tab==1 and #D.history==0 and "Noch keine Beute erfasst. Öffne den Katalog oder teste einen Drop." or "Keine Treffer. Ändere die Suche oder setze die Filter zurück.")
+ if ench and empty then f.empty:SetText("Keine passenden Enchants. Öffne die Bank oder wähle „Alle Bestände“.") end
  if farm then f.empty:SetText("Keine passenden Gegenstände. Probiere „Alle fehlenden“ oder eine andere Quelle.") end
  if collect then f.empty:SetText(total==0 and "Das Set benötigt keine zusätzlichen Teile." or "Alle Zusatzteile vorhanden.") end
  if tab==2 and empty then f.empty:SetText(bisView==2 and "Alle BiS-Teile vorhanden. Wähle oben „Alle BiS-Teile“." or "Keine Teile gefunden. Öffne deine Bank oder wähle „Alle BiS-Teile“.") end
@@ -752,8 +825,8 @@ refresh=function()
  f.browse:SetShown(firstDrop);f.test:SetShown(firstDrop)
  f:gainLabel(listing and not empty)
  for i,b in ipairs(f.head)do
-  b:SetShown(listing and not empty and not (tab==2 and i==2) and i~=(ench and 2 or 3))
-  b:SetText((ench and {"VERZAUBERUNG","DPS-GEWINN","PREIS"} or {"GEGENSTAND","BEWERTUNG","GEWINN"})[i])
+  b:SetShown(listing and not empty and not (tab==2 and i<=2) and i~=(ench and 2 or 3))
+  b:SetText((ench and {"VERZAUBERUNG","DPS-GEWINN","GESAMT / REST"} or {"GEGENSTAND","BEWERTUNG","GEWINN"})[i])
  end
  if farm then f.head[2]:SetText("NOCH NÖTIG") end
  if collect then f.head[2]:SetText("BESITZ")end
@@ -764,19 +837,28 @@ refresh=function()
   if not entry then row.r=nil;row.e=nil end
   if entry then
    row.r=nil;row.e=nil;row.link=nil
+   local mark,dim=D.rewardMark(entry.id)
+   if row.SetAlpha then row:SetAlpha(dim and .48 or 1) end
+   if row.icon.SetDesaturated then row.icon:SetDesaturated(dim) end
 
    if ench then
     local e=entry.e
-    row.e=e;row.src=entry.src
+    row.e=e;row.src=entry.src;row.stock=entry.stock
     D.bindItem(row,nil)
-    row.title:SetText(e[3])
+    local title,mark,status=enchantMark(e)
+    row.enchantStatus=status
+    row.title:SetText(title)
     row.extra:SetText(entry.gap==0 and (e[4]>0 and "|cffffd372BiS|r" or "Kein DPS-Gewinn") or D.number(entry.gap).." DPS unter BiS")
-    row.source:SetText(entry.score and (("%.3f DPS/G"):format(entry.score):gsub("%.",",")) or "")
+    row.score=entry.score and (("%.3f DPS/G"):format(entry.score):gsub("%.",","))
+    local rest=entry.stock.rest
+    row.source:SetText(rest and ((rest==0 and "|cff65f5cb" or "|cffffd372").."Rest "..gold(rest).."|r")
+     or entry.stock.unknown and "Bestand prüfen" or "Restpreis fehlt")
     row.best=entry.top
+    if GameTooltip.GetOwner and GameTooltip:GetOwner()==row and GameTooltip:IsShown() then row:GetScript("OnEnter")(row) end
     row.icon:SetTexture(icon(D.start[e[1]]))
     row.value:SetText(D.delta(e[4]))
-    row.cost:SetText(entry.cost and ("%.2f G"):format(entry.cost/10000):gsub("%.",",") or "? Gold")
-    row.detail:SetText(D.slot[e[1]].."   ·   "..entry.src..(D.useOpt() and not entry.alt and "  •  12/36/3" or "")..(D.worn[e[1]]==e[2] and "  •  angelegt" or ""))
+    row.cost:SetText(gold(entry.cost))
+    row.detail:SetText((status and mark.."  ·  " or "")..D.slot[e[1]].."   ·   "..entry.stock.label..(row.score and (bisOnly and bisSort or sort)==1 and "  •  "..row.score or "")..(D.useOpt() and not entry.alt and "  •  12/36/3" or ""))
    else
     local token=entry.comparison or D.compare(entry.id)
     local r=D.forRole(token,role)
@@ -784,7 +866,7 @@ refresh=function()
     D.bindItem(row,r.key,r.key==entry.id and entry.link or nil)
     local title=lookup(entry.id) or r.item.name
     local cat,v,j,tag=D.rating(r,role)
-    row.title:SetText((entry.manual and "Check · " or "")..(D.tokens[entry.id] and "Token → "..r.item.name or title))
+    row.title:SetText(mark..(entry.manual and "Check · " or "")..(D.tokens[entry.id] and "Token → "..r.item.name or title))
     row.icon:SetTexture(icon(r.key))
     row.value:SetText(tag)
     row.cost:SetText(v and D.metric(v,role) or "Keine Sim")
@@ -808,10 +890,11 @@ refresh=function()
     local stat=D.stats[r.key]
     local hit=tab==2 and role==1 and stat and stat[5][17] or 0
     local suffix=hit>0 and ("  |cff65f5cb+"..hit.." Hit|r") or ""
-    row.detail:SetText((entry.sortText and ("|cffffce63"..entry.sortText.."|r   ·   ") or "")..(entry.slot or D.slot[j] or "")..suffix.."   ·   "..r.item.boss.."   ·   "..r.item.zone)
+    local scenario=cat=="BiS" and (tab==1 or tab==3) and D.setScenarioLabel(role).." · " or ""
+    row.detail:SetText(scenario..(entry.sortText and ("|cffffce63"..entry.sortText.."|r   ·   ") or "")..(entry.slot or D.slot[j] or "")..suffix.."   ·   "..r.item.boss.."   ·   "..r.item.zone)
     if farm then
      local from=entry.faction and (r.item.boss.." · "..entry.level) or (entry.rank>0 and "Ehre · Rang "..entry.rank or "Ehre")
-     local desc=entry.goal and "|cffffcf91BiS-Ziel|r" or v and v>=7 and "|cff65f5cbUpgrade|r" or v and v>0 and "Kleiner Gewinn" or v and "Kein Gewinn" or "Prüfen"
+     local desc=entry.goal and ("|cffffcf91BiS · "..D.setScenarioLabel(1).."|r") or v and v>=7 and "|cff65f5cbUpgrade|r" or v and v>0 and "Kleiner Gewinn" or v and "Kein Gewinn" or "Prüfen"
      if entry.plan then
       local src=entry.faction and ({[729]="AV",[889]="WSG",[510]="AB",[2798]="DI"})[entry.faction].." · "..entry.level or entry.rank>0 and "R"..entry.rank or "Ehre"
       from="|cff65f5cb"..entry.plan.buy.."|r · "..src
@@ -1015,6 +1098,8 @@ SLASH_RAIDLOOTDPS1="/rld"
 SLASH_RAIDLOOTDPS2="/raidlootdps"
 SlashCmdList.RAIDLOOTDPS=function(text)
  text=text:match("^%s*(.-)%s*$")
+ if text=="barrow" or text=="barrows" then D.openResearch(onShaman() and ({26,25,27})[role] or nil,1,2);return end
+ if text=="schmuck" or text=="trinkets" then D.openResearch(nil,5);return end
  if text=="sims" or text=="nacht" then D.openResearch();return end
  if text=="scan" or text:match("^scan ") then D.members.command(text:sub(6));return end
  if text=="raid" or text:match("^raid ") then D.openRaid(text:match("^raid%s+(.+)"));return end

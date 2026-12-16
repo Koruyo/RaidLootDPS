@@ -121,10 +121,17 @@ function D.interesting(r)
  end
  return false
 end
+function D.setScenarioLabel(role,mode)
+ if role==3 then return D.casterLabel(3) end
+ mode=role==2 and D.casterMode(2) or mode or D.db.mode
+ if mode==1 then return "Einzelziel" end
+ if mode==0 then return D.labels[0] end
+ return "AoE · "..D.labels[mode]
+end
 function D.roleText(r,role)
  r=D.forRole(r,role)
  local cat,v,j,tag=D.rating(r,role)
- return "|T"..D.roleIcons[role]..":14|t "..D.roles[role]..(r.id~=r.key and " → "..r.item.name or "").."  "..tag..(v and "  "..D.metric(v,role).." · "..r.sources[role] or "")
+ return "|T"..D.roleIcons[role]..":14|t "..D.roles[role].." · "..D.setScenarioLabel(role,r.mode)..(r.id~=r.key and " → "..r.item.name or "").."  "..tag..(v and "  "..D.metric(v,role).." · "..r.sources[role] or "")
 end
 function D.compare(id)
  local key=D.tokens[id] or id
@@ -206,17 +213,25 @@ function D.message(r,link,role)
  local tok=link and D.tokens[r.id] and " → "..r.item.name or ""
  return (link or ("["..r.item.name.."]"))..tok.." · "..spec..(bis and " · "..bis or "").." · "..source.." "..mode.." · "..D.metric(v,role).." vs "..old
 end
-function D.price(e)
+-- Cache per list refresh, including failed lookups. Only the full recipe
+-- estimate may fall back to the bundled price snapshot.
+function D.auctionPrice(id,cache)
+ if cache and cache[id]~=nil then return cache[id] or nil end
+ local api=Auctionator and Auctionator.API and Auctionator.API.v1
+ local value
+ if api and api.GetAuctionPriceByItemID then
+  local ok,x=pcall(api.GetAuctionPriceByItemID,"RaidLootDPS",id)
+  if ok and type(x)=="number" and x>0 then value=x end
+ end
+ if cache then cache[id]=value or false end
+ return value
+end
+function D.price(e,prices)
  local own=D.db.prices[e[6]]
  if own then return own,"Manuell" end
  local total,src=0,"Auctionator"
  for id,n in pairs(e[5]) do
-  local api=Auctionator and Auctionator.API and Auctionator.API.v1
-  local value
-  if api and api.GetAuctionPriceByItemID then
-   local ok,x=pcall(api.GetAuctionPriceByItemID,"RaidLootDPS",id)
-   if ok and type(x)=="number" and x>0 then value=x end
-  end
+  local value=D.auctionPrice(id,prices)
   if not value then value=D.prices[id];src="AH 15.12.26" end
   if not value then return nil,"Preis fehlt" end
   total=total+value*n
@@ -224,11 +239,12 @@ function D.price(e)
  if total>0 then return total,src end
  return nil,"Preis fehlt"
 end
-function D.ranking(sort,slot)
+function D.ranking(sort,slot,prices)
+ prices=prices or {}
  local rows={}
  for _,e in ipairs(D.enchants) do
   if not slot or e[1]==slot then
-   local cost,src=D.price(e)
+   local cost,src=D.price(e,prices)
    local alt=D.useOpt() and (D.useWolf() and D.wolfEnch or D.optEnch)[100*e[2]+e[1]]
    if alt then e={e[1],e[2],e[3],alt,e[5],e[6]} end
    local score=cost and e[4]>0 and e[4]*10000/cost or nil

@@ -33,6 +33,20 @@ function D.raidTip(tt,id,full)
   D.section(tt,"BiS · simulierte Gesamtsets")
   tt:AddLine(bis,1,.84,.42,true)
  end
+ local item=D.raidItems[id]
+ if item then
+  local zone=item[2]
+  local labels={}
+  for _,spec in ipairs(D.classProfiles()) do
+   local set=D.instanceSet(spec,zone)
+   if set then
+    for _,k in ipairs(set.gear) do
+     if k==id then labels[#labels+1]=D.raidSpecs[spec][1]:match("· (.*)") or D.raidSpecs[spec][1];break end
+    end
+   end
+  end
+  if #labels>0 then D.pair(tt,(zone=="Barrow" and "Barrow Deeps" or zone).." · Instanzset",table.concat(labels,", ")) end
+ end
  if #rows==0 and not model and not full then return end
  D.section(tt,"Referenzsets   ·   Gewinn je Specc")
  local limit=full and 5 or count and count>0 and 2 or 3
@@ -87,6 +101,13 @@ local function draw()
     end
    end
    for i=1,27 do
+    if id==k and D.trinketItems[k] and (which==0 or which==i) and not seen[i] then
+     local value,pct,slot=D.trinketDelta(i,k)
+     if value then
+      choices[#choices+1]={k,{i,value,pct,1,0},referenceSlot=slot}
+      seen[i]=true
+     end
+    end
     if (which==0 or which==i) and not seen[i] and D.resultBis(i,k) then
      local row={k,{i,0,0,1,0},nil,bisOnly=true}
      if id then choices[#choices+1]=row elseif not best[k] then best[k]=row end
@@ -132,7 +153,15 @@ local function draw()
    b.sub:SetText(it[4].."   ·   "..it[2].."   ·   "..it[3])
    if not v[3] and D.resultBis(v[2][1],v[1]) then
     b.out:SetText("|cffffd66bBiS|r · "..D.resultName(v[2][1]))
-    if v.bisOnly then b.gain:SetText("BiS");b.unit:SetText("Gesamtset") end
+    if v.bisOnly then b.gain:SetText("BiS");b.unit:SetText(D.referenceScenario(v[2][1])) end
+   end
+   if v.referenceSlot then
+    local x=v[2]
+    local kind=D.raidSpecs[x[1]][2]
+    b.gain:SetText((x[3]>0 and "+" or "")..D.number(x[3]).."%")
+    local value=kind=="tank" and -x[2] or x[2]
+    b.unit:SetText((value>0 and "+" or "")..D.number(value).." "..(kind=="tank" and "DTPS" or short[kind]))
+    b.sub:SetText("Statt "..D.slot[v.referenceSlot].." · "..it[2].." · "..it[3])
    end
    if v[3] then
     local member=v[3]
@@ -141,6 +170,9 @@ local function draw()
     b.sub:SetText(it[1].." · "..member.p.talents.points..(member.p.gear.lfl and " · LFL" or " · Inspect"))
    end
    if v.sortText then b.sub:SetText(v.sortText.."   ·   "..it[3])end
+   if not v[3] and D.resultBis(v[2][1],v[1]) then
+    b.sub:SetText(D.referenceScenario(v[2][1]).." · "..b.sub:GetText())
+   end
    b.icon:SetTexture(C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(v[1]) or 134400)
   end
  end

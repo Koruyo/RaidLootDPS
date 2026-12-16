@@ -1,4 +1,4 @@
-# RaidLootDPS 0.23.3
+# RaidLootDPS 0.24.0
 
 <img src="assets/logo.png" width="100" alt="RaidLootDPS">
 
@@ -11,6 +11,33 @@
 Das ZIP aus den [GitHub Releases](https://github.com/Koruyo/RaidLootDPS/releases/latest) entpacken und den Ordner `RaidLootDPS` nach `_forever_/Interface/AddOns/` kopieren. Danach WoW neu starten oder bei einer Aktualisierung `/reload` eingeben.
 
 Die 27 Referenzprofile aus WoWSims Forever 1.0.71 sind enthalten. Mit `/rld sims` öffnest du die Listen. Persönliche Neuberechnungen benötigen den separat installierten lokalen Simulationsdienst. Bei Updates einer solchen Installation vorhandene `*Results.lua` im Spielordner behalten.
+
+## Welches BiS-Set gilt?
+
+Die Raidprofile unter `/rld sims` vergleichen Schaden und Tanks an einem Boss, Heiler mit vier Heilzielen. Der Heildruide hat einen separaten Guide. Unter `/rld bis` gilt das ausgewählte Szenario des Schamanen. Für Verstärker zeigt der Waffen-Tooltip die Empfehlungen für Einzelziel und für zwei, drei und fünf Ziele. „Ref.“ kennzeichnet ein Vergleichsprofil mit abweichender Skillung.
+
+## BiS nach Instanz
+
+Öffne `/rld sims` und wähle unter „BiS-Set“ unten eine Quelle. `/rld barrow` führt direkt zu Barrow Deeps. Auch Hyjal und Onyxia stehen zur Auswahl.
+
+- **Bestes getestetes Instanzset** zeigt die Teile der stärksten getesteten Kombination aus der gewählten Quelle. Dafür wurden die Kandidaten aus Einzeltauschen zu Sets kombiniert, kurz verglichen und die Finalisten mit 950 Durchläufen geprüft. Die Auswahl ist begrenzt. Es wurden nicht alle denkbaren Kombinationen simuliert.
+- **Nur Teile des Gesamt-BiS** zeigt, was für das allgemeine Zielset in der gewählten Instanz zu holen ist.
+
+Die Instanzsets verwenden die angegebene Referenzskillung und das Ausgangsset für Plätze ohne passenden Drop. Eine Zweihandwaffe belegt beide Hände. Die Leistungsangabe gilt für das ganze Set. Persönliche Filter wie PvP-Rang und Rüstungsklasse gelten in der separaten Schamanenansicht.
+
+## Schmuck und Questbelohnungen
+
+Unter `/rld schmuck` kannst du nach Namen, ID und Quelle suchen. Die Referenzwerte zeigen den Tausch auf Platz 1 und 2 getrennt. Ein Strich bedeutet, dass für den Platz kein Vergleich vorliegt. Die Werte sind Alternativen und dürfen nicht addiert werden. Bei Tanks ist eingesparter Schaden positiv. Die Tests umfassen Schmuck aus Phase 1, auch aus Quests, PvP und Dungeons. Berufsspezifische Geräte sind im erweiterten Vergleich ausgeschlossen. Nicht alle Spezialeffekte sind in WoWSims modelliert.
+
+Mit dem lokalen Dienst zeigt „Mein Set“ für Schamanen den besten einzelnen Tausch je Schmuckstück beim gespeicherten Szenario. „Zur Referenz“ wechselt zum allgemeinen Vergleich.
+
+Bei bekannten Questbelohnungen prüft das Addon den Questabschluss und den Bestand des aktuellen Charakters. Abgeschlossene Belohnungen ohne erfassten Besitz erscheinen grau, bleiben aber für den Vergleich sichtbar. Ein Stern bei „Bank“ bezeichnet gespeicherte Daten. Öffne bei unsicherem Bestand die Bank. Optional nutzt das Addon auch die Bank- und Postdaten von Syndicator. Ein abgeschlossener Auftrag sagt nichts über mögliche Ersatzhändler aus.
+
+## Materialien für Verzauberungen
+
+Unter `/rld ench` im Schamanenfenster zeigt „Nur Taschen“ alle Verzauberungen, für die du das Material dabeihast. „Inkl. Bank“ berücksichtigt zusätzlich deine Bank. Öffne sie einmal, um den Bestand zu speichern. Ein Stern markiert gespeicherte Mengen. „Mats fehlen“ zeigt bestätigte Fehlmengen. Fahre für die einzelnen Zutaten über die Zeile. Jede Zeile rechnet für eine Anwendung, auch wenn mehrere Rezepte dieselben Vorräte nutzen. „BiS pro Slot“ filtert die besten Verzauberungen, ohne sie durch schwächere Alternativen zu ersetzen.
+
+Unter dem Gesamtpreis steht der Einkaufspreis für die noch fehlenden Mengen laut Auctionator. „Restkosten ↑“ zeigt die günstigsten zuerst, „Restkosten ↓“ die teuersten. Unbekannte Bestände und fehlende Preise stehen in beiden Fällen am Ende. Manuelle Gesamtpreise ändern die Restkosten nicht.
 
 ## Änderungen
 

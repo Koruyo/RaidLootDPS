@@ -15,11 +15,15 @@ Built for **WoW Forever**. The interface is primarily in German.
 
 Browse 27 simulated profiles across nine classes, including talent codes, gear by slot, single-item comparisons and stat weights. Restoration Druids have separate guide suggestions and a limited healing model. Shamans get additional tools for comparing saved sets, professions, PvP eligibility and talent changes.
 
+Compare both trinket slots, including non-raid gear. Filter BiS lists by Barrow Deeps, Hyjal or Onyxia. Check quest rewards against your inventory. The Shaman enchant list also shows missing materials and Auctionator costs.
+
 ## Getting started
 
 | Command | Opens or toggles |
 | --- | --- |
 | `/rld sims` | BiS sets, swaps, stat weights and talents |
+| `/rld trinkets` | Trinket swaps by slot |
+| `/rld barrow` | Barrow Deeps gear by slot |
 | `/rld raid` | Raid loot priorities and item search |
 | `/rld raidloot` | Raid-wide drop alerts |
 | `/rld bisloot` | Loot popups |
@@ -32,4 +36,4 @@ The included reference profiles use [WoWSims Forever](https://github.com/wowsims
 
 **No external program is needed for the included lists and tooltips.** Personal resimulation and exact raid-member simulations require a separate local companion that is not included in this download. If you already use that companion, back up your generated results before updating.
 
-Auctionator and LFL are optional. [Source code](https://github.com/Koruyo/RaidLootDPS) · [Report a problem](https://github.com/Koruyo/RaidLootDPS/issues)
+Auctionator, Syndicator and LFL are optional. [Source code](https://github.com/Koruyo/RaidLootDPS) · [Report a problem](https://github.com/Koruyo/RaidLootDPS/issues)

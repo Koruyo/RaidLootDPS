@@ -89,6 +89,39 @@ function D.aoeRows(mode,missing)
  end
  return rows,total,owned
 end
+-- Compare the selected Enhancement profiles without changing the active fight.
+function D.weaponTip(tt,id)
+ local single,exact=D.bisSet(1)
+ local main=single.gear[15]
+ local groups,order={},{}
+ local relevant=main==id
+ for _,mode in ipairs({2,3,5}) do
+  local set,match=D.bisSet(mode)
+  local weapon=set and set.gear[15]
+  if weapon and weapon>0 then
+   if weapon==id then relevant=true end
+   if not groups[weapon] then
+    groups[weapon]={targets={},exact=true}
+    order[#order+1]=weapon
+   end
+   local g=groups[weapon]
+   g.targets[#g.targets+1]=mode
+   g.exact=g.exact and match
+  end
+ end
+ if not relevant then return end
+ D.section(tt,"BiS-Waffen · Verstärker")
+ local function show(label,key,match)
+  local name=D.itemName(key)
+  D.pair(tt,label..(match and "" or " (Ref.)"),key==id and "|cffffd66b"..name.."|r" or name)
+ end
+ show("Einzelziel",main,exact)
+ for _,key in ipairs(order) do
+  local g=groups[key]
+  show("AoE · "..table.concat(g.targets,"/").." Ziele",key,g.exact)
+ end
+ return true
+end
 function D.aoeTip(tt,id)
  local list={}
  for _,mode in ipairs({2,3,5})do

@@ -16,13 +16,17 @@ function D.defaultResearchSpec()
  return specs[1] or 26
 end
 local function remember(id,slot,personal)
- local meta=(D.nightItems or {})[id] or {}
+ local meta=D.trinketItems[id] or (D.nightItems or {})[id] or {}
  local item=D.raidItems[id]
  if not item then
   item={meta[1] or D.itemName(id),meta[2] or "",meta[3] or "",meta[4] or "",{}}
   D.raidItems[id]=item
  end
- if item[4]=="" then item[4]=D.slot[slot] or "" end
+ if D.trinketItems[id] then
+  item[4]="Schmuck"
+  if item[2]=="" then item[2]=meta[2] end
+  if item[3]=="" then item[3]=meta[3] end
+ elseif item[4]=="" then item[4]=D.slot[slot] or "" end
  if personal and not D.loot[id] then
   local stats=D.stats[id]
   D.loot[id]={name=item[1],zone=item[2],boss=item[3],hit=stats and stats[5][17] or 0,tests={}}
@@ -31,6 +35,40 @@ local function remember(id,slot,personal)
 end
 local function usable(r)
  return r and type(r.base)=="number" and r.base>0 and type(r.goal)=="table" and #r.goal==17 and type(r.upgrades)=="table"
+end
+-- Import only deltas from the same reference run. Do not mix these with a
+-- different character, scenario or a later simulation of an updated profile.
+local function indexTrinkets(spec,entry)
+ local data=D.trinketProfiles[spec]
+ local r=entry.r
+ if not data or r.legacy or r.code~=data.code or math.abs(r.base-data.base)>.0001 then return end
+ entry.trinkets=data.items
+ for id,v in pairs(data.items) do
+  local slot=v[1] and (not v[2] or v[1]>=v[2]) and 13 or 14
+  entry.swap[id]={v[slot-12],slot}
+  remember(id,slot,roles[spec])
+ end
+end
+function D.trinketComparisons(spec)
+ return index[spec] and index[spec].trinkets
+end
+function D.trinketDelta(spec,id)
+ local e=index[spec]
+ local v=e and e.trinkets and e.trinkets[id] and e.swap[id]
+ if v then return v[1],v[1]*100/e.r.base,v[2] end
+end
+function D.instanceSet(spec,zone)
+ local profile=D.instanceSets[spec]
+ local r=index[spec] and index[spec].r
+ if r and profile and not r.legacy and math.abs(profile.base-r.base)<.0001 and profile.code==r.code then
+  return profile[zone]
+ end
+end
+function D.personalTrinkets(spec)
+ local role=roles[spec]
+ if not role or select(2,UnitClass("player"))~="SHAMAN" or not D.roleGear(role) then return end
+ local sim=D.sim(role)
+ if sim then return sim,role end
 end
 function D.indexResults()
  index={}
@@ -52,6 +90,7 @@ function D.indexResults()
      remember(id,v[2]+1,roles[spec] and not r.legacy)
     end
    end
+   indexTrinkets(spec,entry)
   end
  end
  for k,it in pairs(D.raidItems)do
@@ -76,12 +115,17 @@ end
 function D.resultName(i)
  return D.raidSpecs[i][1]..(index[i] and index[i].r.legacy and " (alt)" or "")
 end
+function D.referenceScenario(i)
+ local kind=D.raidSpecs[i][2]
+ if kind=="model" then return "Guide" end
+ return kind=="heal" and "4 Heilziele" or "Einzelziel"
+end
 function D.resultLabels(id)
  local a,seen={},{}
  for _,k in ipairs(D.raidTokens[id] or {id})do
   for i=1,27 do
    if D.resultBis(i,k) and not seen[i] then
-    seen[i]=true;a[#a+1]=D.resultName(i)
+    seen[i]=true;a[#a+1]=D.resultName(i).." ("..D.referenceScenario(i)..")"
    end
   end
  end
@@ -144,7 +188,7 @@ function D.resultLoot(id)
   local v=found[spec]
   if v then
    if not first or v.bis and not first.bis then first=v end
-   parts[#parts+1]=D.resultName(spec).."  "..(v.bis and "|cffffd66bBiS|r" or "|cff65f5cb+"..D.number(v.gain).."%|r")
+   parts[#parts+1]=D.resultName(spec).."  "..(v.bis and "|cffffd66bBiS · "..D.referenceScenario(spec).."|r" or "|cff65f5cb+"..D.number(v.gain).."%|r")
   end
  end
  if first then return table.concat(parts,"\n"),first end
