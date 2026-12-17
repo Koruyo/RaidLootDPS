@@ -26,7 +26,7 @@ D.raidRank=rank
 function D.raidTip(tt,id,full)
  if not D.raidItems[id] and not D.raidTokens[id] then return end
  if not full and D.db.priority==false then return end
- local count=D.members.tooltip(tt,id,full)
+ if IsInRaid() and next(D.members.roster) then D.members.watch(id) end
  local rows,model=rank(id)
  local bis=D.resultLabels(id)
  if bis then
@@ -48,17 +48,19 @@ function D.raidTip(tt,id,full)
   if #labels>0 then D.pair(tt,(zone=="Barrow" and "Barrow Deeps" or zone).." · Instanzset",table.concat(labels,", ")) end
  end
  if #rows==0 and not model and not full then return end
- D.section(tt,"Referenzsets   ·   Gewinn je Specc")
- local limit=full and 5 or count and count>0 and 2 or 3
+ D.section(tt,"BiS-Referenzsets · Gewinn je Specc")
+ local limit=full and 5 or 3
  local uncertain,alt=false,false
  for n=1,math.min(limit,#rows) do
   local x=rows[n]
   D.pair(tt,n..".  "..D.resultName(x[1])..(x[5]==1 and " ¹" or ""),(x[4]==0 and "~" or "").."+"..D.number(x[3]).."%")
+  if full and x[6] then tt:AddLine("    statt "..D.itemName(x[6]),.72,.81,.9,true) end
   uncertain=uncertain or x[4]==0;alt=alt or x[5]==1
  end
- if #rows==0 then tt:AddLine("Kein Gewinn ab 0,05 %.",.8,.85,.9) end
+ if #rows==0 then tt:AddLine("Kein bestätigter Vergleich ab 0,3 %.",.8,.85,.9) end
  if model then D.pair(tt,D.raidSpecs[model[1]][1].." (Modell)","+"..D.number(model[3]).."%") end
  if alt or uncertain then tt:AddLine((alt and "¹ Einhand + Nebenhand   " or "")..(uncertain and "~ unsicher" or ""),.72,.81,.9,true) end
+ if #rows>0 then tt:AddLine("Tausch im BiS-Set · für BiS-Teile gegen das Startitem im selben Slot.",.72,.81,.9,true) end
  if #rows>limit then
   local more={}
   for n=limit+1,#rows do more[#more+1]=D.resultName(rows[n][1]) end
@@ -66,7 +68,7 @@ function D.raidTip(tt,id,full)
  end
 end
 local frame,offset,which
-local live=true
+local live=false
 local function order()return D.db.raidSort or 1 end
 local function label(f,x,y,w,font)
  local t=f:CreateFontString(nil,"OVERLAY",font or "GameFontHighlight")
@@ -101,13 +103,6 @@ local function draw()
     end
    end
    for i=1,27 do
-    if id==k and D.trinketItems[k] and (which==0 or which==i) and not seen[i] then
-     local value,pct,slot=D.trinketDelta(i,k)
-     if value then
-      choices[#choices+1]={k,{i,value,pct,1,0},referenceSlot=slot}
-      seen[i]=true
-     end
-    end
     if (which==0 or which==i) and not seen[i] and D.resultBis(i,k) then
      local row={k,{i,0,0,1,0},nil,bisOnly=true}
      if id then choices[#choices+1]=row elseif not best[k] then best[k]=row end
@@ -141,7 +136,7 @@ local function draw()
  frame.playerButton:SetText(personal and "Referenzsets" or "Raidspieler")
  local pages=math.max(1,math.ceil(#choices/9))
  offset=math.min(math.max(1,offset),pages)
- frame.desc:SetText((personal and "Dein Raid" or which==0 and (id and "Referenzsets" or "Bester Specc je Item") or D.raidSpecs[which][1]).."   ·   "..#choices.." Treffer   ·   Seite "..offset.." / "..pages)
+ frame.desc:SetText((personal and "Dein Raid" or which==0 and (id and "BiS-Referenzsets" or "Bester Specc je Item") or D.raidSpecs[which][1]).."   ·   "..#choices.." Treffer   ·   Seite "..offset.." / "..pages)
  frame.prev:SetEnabled(offset>1);frame.next:SetEnabled(offset<pages)
  for i,b in ipairs(frame.rows)do
   local v=choices[(offset-1)*9+i];b:SetShown(v~=nil)
@@ -155,13 +150,8 @@ local function draw()
     b.out:SetText("|cffffd66bBiS|r · "..D.resultName(v[2][1]))
     if v.bisOnly then b.gain:SetText("BiS");b.unit:SetText(D.referenceScenario(v[2][1])) end
    end
-   if v.referenceSlot then
-    local x=v[2]
-    local kind=D.raidSpecs[x[1]][2]
-    b.gain:SetText((x[3]>0 and "+" or "")..D.number(x[3]).."%")
-    local value=kind=="tank" and -x[2] or x[2]
-    b.unit:SetText((value>0 and "+" or "")..D.number(value).." "..(kind=="tank" and "DTPS" or short[kind]))
-    b.sub:SetText("Statt "..D.slot[v.referenceSlot].." · "..it[2].." · "..it[3])
+   if not v[3] and v[2][6] then
+    b.sub:SetText("Statt "..D.itemName(v[2][6]).." · "..it[2])
    end
    if v[3] then
     local member=v[3]

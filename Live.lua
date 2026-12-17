@@ -83,7 +83,7 @@ function D.syncStatus()
  return n.."/"..total.."  ·  "..status
 end
 function D.itemName(id)
- return id==0 and "leerer Slot" or D.loot[id] and D.loot[id].name or C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id) or ("Item "..tostring(id))
+ return id==0 and "leerer Slot" or D.loot[id] and D.loot[id].name or C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id) or D.raidItems[id] and D.raidItems[id][1] or ("Item "..tostring(id))
 end
 function D.useGuard()
  return D.metaIndex[builds[1]]~=nil or builds[1]==D.guardBuild or builds[1]==D.guardFree
@@ -196,12 +196,14 @@ function D.live(r)
  r.values={};r.sources={};r.inSet={}
  for i=1,3 do
   local sim=D.sim(i)
-  local x=sim and sim[r.key]
+  local snapshot=i==1 and D.singleBuild(keys[i])
+  local measured=snapshot and snapshot.swaps[r.key]
+  local x=measured or sim and sim[r.key]
   local g=D.roleGear(i)
   r.inSet[i]=false
   for _,id in ipairs(g or {}) do if id==r.key then r.inSet[i]=true;break end end
   local matched=active==i and D.actualSpec==builds[i]
-  local src=matched and "Sim" or "Profil-Sim"
+  local src=measured and "Einzelziel-Sim" or matched and "Sim" or "Profil-Sim"
   if not x and not r.inSet[i] then
    x=D.resultSwap(i,r.key,g,builds[i])
    if x then src="Nachtlauf" end

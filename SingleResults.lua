@@ -1,0 +1,1 @@
+-- Optional local single-target snapshot. No character data in the distribution.

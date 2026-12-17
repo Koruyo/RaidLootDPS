@@ -5,6 +5,10 @@ D.metaCaps={60,70,80,50,80,60}
 D.metaIndex={}
 for _,i in ipairs({1,2,3,6}) do D.metaIndex[D.metaCodes[i]]=i end
 function D.metaGoal(i,m,all)
+ if i==6 and m==1 then
+  local goal=D.resultGoal(26,D.metaCodes[6],all)
+  if goal and goal.single then return goal end
+ end
  for _,row in ipairs(D.metaSets[i][m]) do
   local good=(not D.db.mailOnly or row.mail) and D.skillSetAllowed(row.gear)
   if not all then
@@ -49,6 +53,8 @@ end
 -- shares its key across encounter selections, never across different gear.
 function D.raidRecommendation()
  if not D.switchKey or not D.adviceKey then return end
+ local single=D.singleAdvice()
+ if single then return single end
  local key=D.adviceKey:match("^1;%d;(.+)$")
  return (D.nightSkills==D.skillKey and D.deepBuilds and D.deepBuilds[key]) or (D.raidSkills==D.skillKey and D.raidBuilds[key] or nil)
 end
@@ -65,6 +71,7 @@ end
 -- Preserve the raw ranking. For essentially tied builds, prefer a material
 -- reduction in simulated mana downtime on a five-minute single-target fight.
 function D.practicalRaidBuild(raid)
+ if raid.single then return raid.ranked[2] end
  local top=raid.ranked[1]
  local best=top
  for _,candidate in ipairs(raid.ranked)do

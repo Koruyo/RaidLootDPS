@@ -1,5 +1,10 @@
 # RaidLootDPS
 
+## 0.25.0 — 2026-12-17
+
+- Update single-target Enhancement gear, tooltips and talent advice for short and long fights. Match local swap results by equipment, enchants, build and scenario.
+- Rank raid drops using 381 comparisons across 27 simulated BiS profiles, with a minimum gain of 0.3%. Show the comparison item, keep BiS labels separate from measured gains, and leave player estimates in the optional raid member view.
+
 ## 0.24.0 — 2026-12-16
 
 - Add 81 instance sets for 27 simulated profiles. Filter BiS by Barrow Deeps, Hyjal or Onyxia. Compare the best tested instance set with the drops needed for the overall set. Use `/rld barrow` for direct access.

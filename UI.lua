@@ -92,6 +92,10 @@ local function info(tt,r)
  end
  if first==1 and selected.bis then
   local goal=D.bisSet()
+  if goal.single then
+   D.pair(tt,"Einzelziel · "..(goal.code==D.guardBuild and "16/32/3" or "16/33/2"),D.number(goal.dps).." DPS · 3 min")
+   if selected.key==260205 then tt:AddLine("Alternative mit Herz von Wyrmthalak: Dunkelmond-Karte: Maelstrom (unter 1 DPS Abstand im Mittel bei 16/32/3).",.8,.85,.9,true) end
+  end
   D.pair(tt,"Vollständiges BiS-Set",goal.hit.."/"..(goal.cap or D.hitCap).." Hit")
  end
  if first==1 then
@@ -422,7 +426,7 @@ local function make()
  end)
  f.adviceToggle=button(f,465,-13,210,"",function()if f.metaPick or f.raidProfile then
   local idx=f.metaPick or f.raidProfile
-  D.db.profile=idx==6 and 11 or idx+7;role=1;D.db.role=1;D.prepare();pickTab(2)
+  D.db.profile=idx==4 and 6 or idx==6 and 11 or idx+7;role=1;D.db.role=1;D.prepare();pickTab(2)
  elseif f.casterRole then pickTab(2) else pickTab(5,f.advising) end end)
  f.pickWolf=button(f,194,-68,325,"Mit Wolf",function() if f.casterRole then f.personal=false else f.byBoss=false end;f.panel:draw() end)
  f.pickBare=button(f,526,-68,330,"Ohne Wolf",function() if f.casterRole then f.personal=true else f.byBoss=true end;f.panel:draw() end)
@@ -796,7 +800,7 @@ refresh=function()
   local goal,exact=D.bisSet()
   local count=0
   for _,id in ipairs(goal.gear) do if D.pvpRank(id) then count=count+1 end end
-  local power=goal.night and ((exact and "Nachtlauf · " or "Referenz · ")..D.number(goal.dps).." DPS") or exact and D.number(goal.dps).." DPS (Sim)" or "Vergleichsprofil"
+  local power=goal.single and ((goal.code==D.guardBuild and "16/32/3" or "16/33/2").." · "..D.number(goal.dps).." DPS (3 min)") or goal.night and ((exact and "Nachtlauf · " or "Referenz · ")..D.number(goal.dps).." DPS") or exact and D.number(goal.dps).." DPS (Sim)" or "Vergleichsprofil"
   f.note:SetText("Dein Gear   "..(D.gearHit() or "?").."/"..D.hitCap.." Hit     ·     |cff65f5cbBiS-Set   "..goal.hit.."/"..(goal.cap or D.hitCap).." Hit|r     ·     "..power.."     ·     "..count..(count==1 and " PvP-Teil" or " PvP-Teile"))
  elseif ench and (D.useGuard() or D.activeBuild()=="19/32/0 Wolf") then
   f.note:SetText("Enchant-Referenz   ·   17/31/3 mit Wolf   ·   Startausrüstung   ·   1 Ziel")

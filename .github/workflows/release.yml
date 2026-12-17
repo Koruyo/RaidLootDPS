@@ -27,7 +27,7 @@ jobs:
           version=$(sed -n 's/^## Version: //p' RaidLootDPS.toc)
           test -n "$version"
           while read -r file; do test -f "$file"; done < <(grep '\.lua$' RaidLootDPS.toc)
-          if grep -qE '^D\.[A-Za-z]+Skills=|\["[0-9g]+;' *Results.lua; then
+          if grep -qE '^D\.[A-Za-z]+Skills=|^D\.singleSnapshot[[:space:]]*=|\["[0-9g]+;' *Results.lua; then
             echo "::error::Private simulation output detected"
             exit 1
           fi

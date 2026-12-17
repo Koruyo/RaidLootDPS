@@ -172,6 +172,7 @@ function D.talentPanel(f,label,button,fill)
   if raid then
    local specific
    specific,slot=D.raidScenario(raid)
+   if raid.single then specific=raid.ranked[1] end
    pick=specific and f.byBoss and 2 or 1
    advice={D.practicalRaidBuild(raid),specific}
    entry=advice[pick]
@@ -180,7 +181,7 @@ function D.talentPanel(f,label,button,fill)
    pick=1
    advice={{code=D.metaCodes[meta],dps=multi and multi.now.scores[meta] or 0}}
   end
-  f.raidProfile=raid and D.metaIndex[entry.code] or nil
+  f.raidProfile=raid and (D.metaIndex[entry.code] or raid.single and entry.code==D.guardBuild and 4) or nil
   if guided then
    f.adviceToggle:SetText((meta or f.raidProfile) and "BiS für diese Skillung" or caster and "Zur BiS-Liste" or "Referenzprofile")
   end
@@ -200,7 +201,7 @@ function D.talentPanel(f,label,button,fill)
    for i,b in ipairs({f.pickWolf,f.pickBare})do
     local entry=advice and advice[i]
     if raid then
-     b:SetText((i==1 and "Jetzt skillen" or "Vergleich · "..D.labels[D.db.mode])..(entry and "   ·   "..table.concat(split(entry.code),"/") or "   ·   kein Bossprofil"))
+     b:SetText((i==1 and (raid.single and entry.code==D.spec and "Behalten" or "Jetzt skillen") or raid.single and "Kurzer Kampf" or "Vergleich · "..D.labels[D.db.mode])..(entry and "   ·   "..table.concat(split(entry.code),"/") or "   ·   kein Bossprofil"))
     else
      b:SetText(i==1 and "Mit Wolf"..(entry and ("  ·  "..table.concat(split(entry.code),"/").."  ·  "..D.number(entry.dps).." DPS") or "") or "")
     end
@@ -294,9 +295,12 @@ function D.talentPanel(f,label,button,fill)
    foot:SetText(D.gearLabel(1).."   ·   "..(hit or "?").."/"..(80-10*focusPoints).." Hit   ·   Geisterwolf 2/2   ·   Waffen der Geister 1/1   ·   "..raid.count.." Varianten")
    local top=raid.ranked[1]
    local label=pick==1 and (code==D.spec and "Behalten" or "Jetzt skillen") or "Nur Szenariovergleich"
-   adviceLines[1]:SetText("|cff65f5cb"..label.."  ·  "..table.concat(target,"/").."|r    ·    Dein Zweihand-Set    ·    "..(pick==1 and "19 Bossprofile" or D.labels[D.db.mode]))
+   adviceLines[1]:SetText("|cff65f5cb"..label.."  ·  "..table.concat(target,"/").."|r    ·    Dein Zweihand-Set    ·    "..(raid.single and "Einzelziel" or pick==1 and "19 Bossprofile" or D.labels[D.db.mode]))
    adviceLines[2]:SetText((slot and D.labels[D.db.mode] or "1 Ziel").."    ·    3 min  "..D.number(a[1]).." DPS    ·    5 min  "..D.number(b[1]).." DPS    ·    "..D.number(b[2]).." s Manamangel")
-   if pick==1 and entry~=top then
+   if raid.single then
+    adviceLines[3]:SetText("16/32/3 gewinnt bei 3 min rund 8 DPS. Mit 16/33/2 hast du bei 5 min rund 32 s weniger Manamangel.")
+    f.hint:SetText("Einzelziel · 16/33/2 für längere Kämpfe und das BiS-Set. Für kurze Kämpfe rechts vergleichen.")
+   elseif pick==1 and entry~=top then
     adviceLines[3]:SetText("Gegenüber "..table.concat(split(top.code),"/").." am 5-Minuten-Einzelboss "..D.number(top.rows[2][2]-entry.rows[2][2]).." s weniger Manamangel. Raidmittel fast gleich.")
    else
     adviceLines[3]:SetText(pick==1 and "Beste durchschnittliche Leistung für dein Set. Die BiS-Liste zeigt ein späteres Ausrüstungsziel." or "Für die allgemeine Empfehlung oben links auf „Jetzt skillen“ klicken.")

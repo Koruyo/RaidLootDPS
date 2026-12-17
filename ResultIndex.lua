@@ -2,7 +2,7 @@ local _,D=...
 -- WoW loads the atomic export at login or reload. Keep the original catalogue
 -- for unfinished profiles and for the model-only druid specialization.
 local roles={[26]=1,[25]=2,[27]=3}
-local index,original={},{}
+local index={}
 local classIDs={WARRIOR=1,PALADIN=2,HUNTER=3,ROGUE=4,PRIEST=5,SHAMAN=7,MAGE=8,WARLOCK=9,DRUID=11}
 function D.classProfiles()
  local _,name,cid=UnitClass("player")
@@ -77,6 +77,10 @@ function D.indexResults()
   if usable(r) then
    local entry={r=r,goal={},swap={}}
    index[spec]=entry
+   local src=D.raidPriority[spec]
+   if src and not r.legacy and src.code==r.best and D.same(src.gear,r.goal) then
+    entry.priority=src.items
+   end
    for slot,id in ipairs(r.goal)do
     if id>0 then
      entry.goal[id]=true
@@ -94,16 +98,11 @@ function D.indexResults()
   end
  end
  for k,it in pairs(D.raidItems)do
-  original[k]=original[k] or it[5]
+  -- Never treat a starting-set delta or a player estimate as a BiS comparison.
   local rows={}
-  for _,x in ipairs(original[k])do
-   if not index[x[1]] then rows[#rows+1]=x end
-  end
-  for spec,e in pairs(index)do
-   local v=e.swap[k]
-   if v and 100*v[1]/e.r.base>=.05 then
-    rows[#rows+1]={spec,v[1],100*v[1]/e.r.base,1,0}
-   end
+  for spec,e in pairs(index) do
+   local v=e.priority and e.priority[k]
+   if v then rows[#rows+1]={spec,v[1],v[2],1,0,v[3]} end
   end
   it[5]=rows
  end
@@ -137,8 +136,8 @@ function D.resultGoal(spec,code,unfiltered)
  local e=index[spec]
  if not e or e.r.legacy then return end
  local r=e.r
- if D.nightSkills and D.nightSkills~=D.skillKey then return end
- if code and code~=r.best and (D.db.profile or 1)~=1 then return end
+ if not r.single and D.nightSkills and D.nightSkills~=D.skillKey then return end
+ if code and code~=r.best and not (r.single and code==D.guardBuild) and (D.db.profile or 1)~=1 then return end
  local hit,sets=0,0
  for slot,id in ipairs(r.goal)do
   if id>0 then
@@ -155,7 +154,8 @@ function D.resultGoal(spec,code,unfiltered)
  end
  if sets>=2 then hit=hit+10 end
  local cap=80-10*tonumber(r.best:match("^[^-]*%-[^-]*%-%d(%d)") or 0)
- return {gear=r.goal,code=r.best,dps=r.value,power=r.value,hit=hit,cap=cap,ench={},tested=r.tested,night=true}
+ local guard=r.single and code==D.guardBuild
+ return {single=r.single,gear=r.goal,code=guard and code or r.best,dps=guard and 1119.4 or r.value,power=r.value,hit=hit,cap=guard and 50 or cap,ench={},tested=r.tested,night=true}
 end
 function D.resultSwap(role,id,gear,code)
  local e=index[({26,25,27})[role]]
@@ -174,8 +174,8 @@ function D.resultLoot(id)
    for _,spec in ipairs(D.classProfiles())do
     local e=index[spec]
     local bis=e and e.goal[k]
-    local v=e and e.swap[k]
-    local gain=v and v[1]*100/e.r.base or 0
+    local v=e and e.priority and e.priority[k]
+    local gain=v and v[2] or 0
     local prev=found[spec]
     if (bis or not D.db.onlyBis and gain>=.05) and (not prev or bis and not prev.bis or (not not bis)==(not not prev.bis) and gain>prev.gain) then
      found[spec]={spec=spec,key=k,bis=bis,gain=gain}
@@ -251,7 +251,7 @@ function D.dropSummary(id)
   if bis then parts[#parts+1]="|cffffd66bBiS|r · "..bis end
   if #upgrades>0 then parts[#parts+1]="|cff65f5cbUpgrades|r · "..table.concat(upgrades,", ") end
   if #parts>0 then text=table.concat(parts,"\n") end
-  scope="alle Klassen"
+  scope="BiS-Referenzsets"
  elseif select(2,UnitClass("player"))~="SHAMAN" then
   text=D.resultLoot(id);scope="deine Klasse"
  end

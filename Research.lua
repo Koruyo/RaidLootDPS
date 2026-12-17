@@ -219,6 +219,7 @@ draw=function()
  local header=spec==28 and "Heildruide · kein Heilmodell in WoWSims. Richtwerte unter Raid-Priorität." or "Für diese Rolle ist der Lauf noch offen."
  if r then
   header=D.referenceScenario(spec).."   ·   Start "..D.number(r.base).."   →   BiS "..D.number(r.value).." "..(r.kind=="tank" and "DTPS" or unit).."    ·    "..r.tested.." Sets    ·    "..r.talents.." Skillungen"
+  if r.single then header="Einzelziel · BiS 16/33/2 · 1.119 DPS (3 min) · 1.101 DPS (5 min) · 866 Skillungen" end
   if section==5 then header,note=trinketRows(rows,unit)
   elseif section==1 and source>1 then header,note=instanceRows(rows,r)
   elseif section==1 then

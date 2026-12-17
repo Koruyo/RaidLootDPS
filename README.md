@@ -1,4 +1,4 @@
-# RaidLootDPS 0.24.0
+# RaidLootDPS 0.25.0
 
 <img src="assets/logo.png" width="100" alt="RaidLootDPS">
 
@@ -45,13 +45,15 @@ Die Item-Tooltips unter `/rld sims` zeigen die Bewertung für die ausgewählte S
 
 ## 0.23.1
 
-Unter `/rld skill enh` zeigt „Jetzt skillen“ die Empfehlung für das gespeicherte Verstärker-Set. Bei höchstens 0,05 Prozentpunkten Abstand zum besten Raidmittel bekommt die Variante mit der kürzesten Mana-Wartezeit Vorrang, wenn sie bei fünf Minuten am Einzelboss mindestens 15 Sekunden spart. Der Szenariovergleich und die Rangliste bleiben unverändert.
+Unter `/rld skill enh` zeigt das passende Einzelzielprofil die Empfehlung für drei und fünf Minuten. Der persönliche Vergleich gilt nur für die gespeicherten Items, Verzauberungen und Talente. Für andere Sets verwendet das Addon die passenden Ergebnisse des Simulationsdienstes.
+
+Die Raid-Priorität nutzt die simulierten BiS-Sets. Bei einem BiS-Teil zeigt der Prozentwert den Vorteil gegenüber dem Startitem im selben Slot, während das restliche BiS-Set gleich bleibt. Andere Kandidaten werden direkt gegen das BiS-Set getestet. Nur bestätigte Vergleiche ab 0,3 % erscheinen in der Rangliste. BiS bleibt auch ohne messbaren Einzelgewinn sichtbar. Die Startset-Vergleiche unter `/rld sims` bleiben separat verfügbar.
 
 
 ## Neu in 0.23.0
 
 - Der lokale Dienst schreibt jedes fertige Simulationsprofil in den Spielordner. Beim Login oder nach `/reload` übernimmt RaidLootDPS die Ergebnisse. Bis dahin bleibt die geladene Ansicht erhalten. „Alt“ bezeichnet den Stand vor dem Hotfix. Für den Wiederherstellungsdruiden gibt es Guide-Empfehlungen und ein getrenntes Modell.
-- Der Tooltip nennt BiS-Spezialisierungen auch ohne positiven Einzeltausch. Die Raidansicht zeigt die relativen Verbesserungen der Referenzsets ab 0,05 %. Für Tanks zählt weniger erlittener Schaden. Bei Tokens zählt pro Spezialisierung das beste Ergebnis. „Dein Raid“ bleibt ein eigener Vergleich mit ausgelesener Ausrüstung.
+- Der Tooltip nennt BiS-Spezialisierungen auch ohne positiven Einzeltausch. Für Tanks zählt weniger erlittener Schaden. Bei Tokens zählt pro Spezialisierung das beste Ergebnis. „Dein Raid“ bleibt ein eigener Vergleich mit ausgelesener Ausrüstung.
 - Im Raid erscheint eine Zusammenfassung für alle Klassen. `/rld raidloot` schaltet sie um, `/rld bisloot` schaltet die normalen Beute-Popups um. Die Option „Nur BiS-Kandidaten“ blendet reine Upgrades aus. Mehrere Drops lassen sich nacheinander ansehen. Im Kampf wartet die Anzeige bis zum Kampfende.
 - `/rld sims` zeigt alle Spezialisierungen, `/rld raid` die Raid-Prioritäten und `/rld bis` die BiS-Ansicht. Beim Schamanen bleiben individuelle Setvergleiche und Offspec-Meldungen erhalten. Die reguläre BiS-Liste nutzt neue passende Ergebnisse für einen Einzelboss bzw. vier Heilziele. Für andere Szenarien, abweichende feste Skillungen oder ausgeschlossene Ausrüstung bleiben die passenden Vergleichslisten erhalten.
 
@@ -85,7 +87,7 @@ Persönlicher Beutevergleich für einen Stufe-60-Orc mit Verstärker-, Elementar
 ## Neu in 0.4.0
 
 - `/rld raid` zeigt den Raidkatalog für alle Klassen. Ein Item, eine ID oder einen Boss eingeben und suchen. Klick auf eine Zeile vergleicht die Specs für dieses Item. Über „Spec“ lässt sich die Beute einer Spezialisierung anzeigen. `/rld raid 278217` öffnet ein Beispiel.
-- Im Tooltip stehen die vier größten positiven relativen Veränderungen ab 0,05 %. Der Rang gilt für ein Referenzset je Spec, nicht für die anwesenden Spieler. Das Zeichen ~ markiert kleine Differenzen innerhalb eines groben Streubereichs. ¹ bezeichnet den Vergleich mit einer alternativen Einhand-Nebenhand-Kombination. Bei Tokens zählt die beste getestete Belohnung pro Spec. `/rld prio` schaltet die Raidzeilen um.
+- Der Tooltip zeigt die drei größten bestätigten Gewinne ab 0,3 % je BiS-Referenzset. Die ausführliche Raidansicht nennt auch das Vergleichsitem.
 - Die Rangliste nutzt WoWSims Forever v1.0.65 gegen ein Ziel über 180 ± 5 Sekunden. Für Tanks zählt weniger erlittener Schaden (DTPS), für Heiler Rohheilung inkl. Überheilung und für Schadensklassen die DPS. Die Werte entscheiden keine Lootvergabe. Der Wiederherstellungsdruide hat nur eine getrennte Näherung für Heilende Berührung, da seine Heilzauber in dieser Version unvollständig sind.
 - Die persönliche Auswertung für den Orc-Schamanen (Stufe 60) verwendet für jede Rolle das zugeordnete oder zuletzt erkannte Set. Andere Klassen haben den Raidvergleich. Beim Schamanen wählt „Auto“ die aktuell erkannte oder zuletzt gesehene Skillung pro Rolle, andernfalls das jeweilige Referenzprofil. Die Talentvorschau verändert keine Punkte. Ein Profil kann für Verstärkung manuell gewählt werden.
 - Im Tooltip bedeutet **Sim** ein passender vorberechneter Vergleich und **Profil-Sim** eine zum Gear passende Simulation mit anderen Talenten. **Schätzung** nutzt Statgewichte, Hit, Waffenschaden, Slot-Verzauberungen und gemessene Schwellen für Five Thunders und die drei Spiritcaller-Sets. Procs, spezielle Effekte und unbekannte Sets sind nur teilweise abgebildet. **Referenz** bezeichnet einen Rückfall auf die Ausgangsdaten, etwa bei ungeeigneter Nebenhand. Bei Zweihand wird die Referenz-Nebenhand für Elementar mit Bandalar’s Grasp und für Heilung mit Matron’s Call getestet.
@@ -262,7 +264,7 @@ Mit 19/32/0 und 2/2 Geisterwolf erreichen alle fünf Sets mindestens 80 Hit. Die
 
 - Bei Raidmitgliedern auf Stufe 60 liest das Addon verfügbare Ausrüstung über die LFL-Schnittstelle. Es inspiziert außerhalb von Kampf und PvP automatisch, sofern kein manuelles Inspect-Fenster offen ist. LFL ist optional. Es werden keine eigenen Nachrichten an Gilde oder Raid gesendet.
 - `/rld scan` zeigt Gearquelle, Alter und Talente. `/rld scan refresh` fordert einen neuen Durchlauf an. `/rld scan on`, `/rld scan off` und `/rld scan lfl` steuern die Erfassung. LFL-Daten ohne Talentinfo, veraltete Informationen über fünf Minuten und nicht verbundene Spieler werden nicht einsortiert. Für Feral muss die Gruppenrolle Tank oder Schaden gesetzt sein. Heildruiden haben keine vergleichbare Spielersimulation.
-- `/rld raid 278217` vergleicht Spieler für ein Item und wechselt bei Bedarf zu Referenzsets. Im Spieltooltip erscheinen die ersten fünf positiven Vergleiche ab 0,05 %. `/rld scan 278217` listet alle im Chat. Tokens werden pro Spieler zusammengefasst. Die Schätzung vergleicht den belegten Slot mit Referenzsimulationen und angenäherten Statgewichten. Ohne lesbare Einzelränge kann bei eindeutiger Punkteverteilung nur geschätzt werden.
+- `/rld raid 278217` öffnet die BiS-Referenzsets. Über „Raidspieler“ lässt sich der gesonderte Vergleich mit dem Raid aufrufen.
 - Für bis zu zwölf zuletzt betrachtete oder erkannte Raiditems übergibt das Addon bei /reload oder Ausloggen numerische Profile mit vollständigen Talentcodes an den separat installierten lokalen Dienst. Dieser verwendet 850 Kämpfe je Vergleich und die Standardrotation der erkannten Spezialisierung. Im Export stehen keine Spielernamen oder GUIDs. Nach der Desktopmeldung /reload und erneute Inspektion abwarten. Nur Ergebnisse für ein identisches Profil werden übernommen. Ausrüstung, Talente und Verzauberungen können den Rang ändern. Tankwerte messen nur Schadensreduktion und Heilwerte schließen Überheilung ein.
 
 ## 0.5.1 · Gegenstandsvorschau
