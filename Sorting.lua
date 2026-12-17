@@ -23,6 +23,9 @@ function D.sortChoices(tab,role)
  elseif tab==3 then names[1]="DPS-Gewinn ↓";if role==3 then names[1]="HPS-Gewinn ↓" end
  elseif tab==9 then names[1]="Slot"
  elseif tab==7 then names[2]="Einzelitem DPS ↓";names[3]="Einzelitem DPS ↑" end
+ if role==3 and (tab==1 or tab==2 or tab==3 or tab==9) then
+  names[13]="Langfristig "..metric.." ↓";names[14]="Langfristig "..metric.." ↑"
+ end
  return names
 end
 function D.priceSort(n)return n>=4 and n<=7 or n==12 end
@@ -33,13 +36,16 @@ function D.sortRows(rows,n,role,raid)
   local id=raid and row[1] or row.id
   local meta=raid and D.raidItems[id] or D.loot[id]
   if not raid and D.tokens[id] then id=D.forRole(D.compare(id),role).key;meta=D.loot[id] end
-  local value,price
+  local value,price,comparison
   if n==2 or n==3 or n>=12 then
    if raid then
     local x=row[2]
     local kind=n==15 and "tank" or n>=13 and "heal" or "dps"
-    if D.raidSpecs[x[1]][2]==kind and (not row[3] or row[3].value) then value=x[2] end
-   else value=select(2,D.rating(D.compare(row.id),role)) end
+    if not row.bisOnly and D.raidSpecs[x[1]][2]==kind and (not row[3] or row[3].value) then value=x[2] end
+   else
+    comparison=row.comparison or D.compare(row.id)
+    if n==13 or n==14 then value=D.setImpact(comparison,role) else value=select(2,D.rating(comparison,role)) end
+   end
   end
   if D.priceSort(n) then
    local vendor=n==6 or n==7
@@ -59,7 +65,7 @@ function D.sortRows(rows,n,role,raid)
    value=stat and (stat[5][17] or 0) or nil
    price=value and (value.." Hit") or "Hit –"
   end
-  sorted[i]={row=row,value=value,index=i,price=price}
+  sorted[i]={row=row,value=value,index=i,price=price,comparison=comparison}
  end
  local asc=n==3 or n==4 or n==7 or n==8 or n==10 or n==14
  table.sort(sorted,function(a,b)
@@ -73,6 +79,7 @@ function D.sortRows(rows,n,role,raid)
  for i,x in ipairs(sorted)do
   local obj={}
   for k,v in pairs(x.row)do obj[k]=v end
+  if x.comparison then obj.comparison=x.comparison end
   obj.sortText=x.price;out[i]=obj
  end
  return out

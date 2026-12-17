@@ -21,7 +21,7 @@ function D.prepare()
  local gear
  keys={}
  for i=1,3 do
-  local forced=i==1 and ({[2]=D.talents,[3]=D.optimized,[4]=D.wolf,[5]=D.freeBuild,[6]=D.guardBuild,[7]=D.guardFree,[8]=D.metaCodes[1],[9]=D.metaCodes[2],[10]=D.metaCodes[3],[11]=D.metaCodes[6]})[db.profile]
+  local forced=i==1 and ({[2]=D.talents,[3]=D.optimized,[4]=D.wolf,[5]=D.freeBuild,[6]=D.guardBuild,[7]=D.guardFree,[8]=D.metaCodes[1],[9]=D.metaCodes[2],[10]=D.metaCodes[3],[11]=D.metaCodes[6],[12]=D.metaCodes[7]})[db.profile]
   builds[i]=forced or db.knownTrees[i] or D.defaults[i]
   local g,e=D.roleGear(i)
   if valid and g and D.skillSetAllowed(g) and (i~=1 or not D.healShield(g)) then
@@ -44,6 +44,9 @@ function D.prepare()
 end
 -- Custom talents borrow a tested set that meets their melee hit requirement.
 function D.bisSet(mode,unfiltered)
+ if builds[1]==D.metaCodes[D.manaIndex] then
+  return D.metaGoal(D.manaIndex,mode or D.db.mode,unfiltered),true
+ end
  if (mode or D.db.mode)==1 then
   local goal=D.resultGoal(26,builds[1],unfiltered)
   if goal then return goal,goal.code==builds[1] end
@@ -132,6 +135,11 @@ local function context(gear,ench,role,j,key)
  end
  return v+math.min(hit,role==1 and D.hitCap or 80)*weight(role,17),hit
 end
+function D.swapHit(role,slot,id)
+ local g,e=D.roleGear(role)
+ local _,hit=context(g,e or {},role,slot,id)
+ if hit then return math.max(0,math.min(10,(role==1 and D.hitCap or 80)-hit))*weight(role,17) end
+end
 function D.gearHit()
  if not D.gear or not D.worn then return end
  local _,hit=context(D.gear,D.worn,1)
@@ -193,17 +201,18 @@ local function prediction(r,role)
  return best
 end
 function D.live(r)
+ r.setChanges=nil
  r.values={};r.sources={};r.inSet={}
  for i=1,3 do
   local sim=D.sim(i)
   local snapshot=i==1 and D.singleBuild(keys[i])
-  local measured=snapshot and snapshot.swaps[r.key]
+  local measured=i==1 and D.manaSwap(builds[i],r.key) or snapshot and snapshot.swaps[r.key]
   local x=measured or sim and sim[r.key]
   local g=D.roleGear(i)
   r.inSet[i]=false
   for _,id in ipairs(g or {}) do if id==r.key then r.inSet[i]=true;break end end
   local matched=active==i and D.actualSpec==builds[i]
-  local src=measured and "Einzelziel-Sim" or matched and "Sim" or "Profil-Sim"
+  local src=measured and (D.db.mode==1 and "Einzelziel-Sim" or "Profil-Sim") or matched and "Sim" or "Profil-Sim"
   if not x and not r.inSet[i] then
    x=D.resultSwap(i,r.key,g,builds[i])
    if x then src="Nachtlauf" end
@@ -223,6 +232,7 @@ function D.live(r)
   if x and D.gearSets[i] and D.gearSets[i].hasUnknown and sim and sim[r.key] then src="Sim · VZ ?" end
   if i==1 and x and not D.compatible(r.key,x[2]) then x=nil;src="Auswahlkonflikt" end
   r.values[i]=x;r.sources[i]=src
+  D.adjustDPS(r,i)
  end
  local main=r.values[1]
  if r.sources[1]=="Auswahlkonflikt" then r.dv,r.index,r.replace,r.hit=nil,nil,nil,nil end

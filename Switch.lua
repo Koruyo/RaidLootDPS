@@ -188,7 +188,7 @@ function D.switchPanel(f,label,button,fill,openBuild)
   if dir.multi then
    title:SetText((best and "3 min · Wechsel auf " or "3 min · Beste Sim ")..dir.name)
    local labels={}
-   for i,name in ipairs(D.metaNames) do if i<=5 or data.mana and data.mana[180][6] then labels[i]=name.." "..math.floor(cur.scores[i]+.5) end end
+   for i,name in ipairs(D.metaNames) do if i<=5 or i==6 and data.mana and data.mana[180][6] then labels[i]=name.." "..math.floor(cur.scores[i]+.5) end end
    note:SetText("3 min · "..table.concat(labels,"   ·   ").." DPS")
    if data.mana then
     local lines={}

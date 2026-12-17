@@ -77,54 +77,61 @@ local function label(f,x,y,w,font)
 end
 local btn=D.button
 local previous
-local function draw()
+local function draw(paging)
  local q=frame.search:GetText():lower()
  local id=D.linkID(q)
  local token=id and D.raidTokens[id]
  local choices,best={},{}
  local n=order()
- local function objective(x)
-  if n==2 or n==3 or n>=12 then
-   local kind=n==15 and "tank" or n>=13 and "heal" or "dps"
-   return D.raidSpecs[x[1]][2]==kind and x[2] or -math.huge
+ local personal
+ local snapshot=paging==true and frame.sortedList
+ if snapshot and snapshot.query==q and snapshot.order==n and snapshot.spec==which then
+  choices,personal=snapshot.rows,snapshot.personal
+ else
+  local function objective(x)
+   if n==2 or n==3 or n>=12 then
+    local kind=n==15 and "tank" or n>=13 and "heal" or "dps"
+    return D.raidSpecs[x[1]][2]==kind and x[2] or -math.huge
+   end
+   return x[3]
   end
-  return x[3]
- end
- for k,it in pairs(D.raidItems)do
-  local match=id==k or not id and (it[1].." "..it[2].." "..it[3].." "..it[4]):lower():find(q,1,true)
-  if token then for _,key in ipairs(token)do if key==k then match=true end end end
-  if match then
-   local seen={}
-   for _,x in ipairs(it[5])do
-    if which==0 and D.raidSpecs[x[1]][2]~="model" or which==x[1] then
-     seen[x[1]]=true
-     if id then choices[#choices+1]={k,x}
-     elseif not best[k] or objective(best[k][2])<objective(x) then best[k]={k,x} end
+  for k,it in pairs(D.raidItems)do
+   local match=id==k or not id and (it[1].." "..it[2].." "..it[3].." "..it[4]):lower():find(q,1,true)
+   if token then for _,key in ipairs(token)do if key==k then match=true end end end
+   if match then
+    local seen={}
+    for _,x in ipairs(it[5])do
+     if which==0 and D.raidSpecs[x[1]][2]~="model" or which==x[1] then
+      seen[x[1]]=true
+      if id then choices[#choices+1]={k,x}
+      elseif not best[k] or objective(best[k][2])<objective(x) then best[k]={k,x} end
+     end
+    end
+    for i=1,27 do
+     if (which==0 or which==i) and not seen[i] and D.resultBis(i,k) then
+      local row={k,{i,0,0,1,0},nil,bisOnly=true}
+      if id then choices[#choices+1]=row elseif not best[k] then best[k]=row end
+     end
     end
    end
-   for i=1,27 do
-    if (which==0 or which==i) and not seen[i] and D.resultBis(i,k) then
-     local row={k,{i,0,0,1,0},nil,bisOnly=true}
-     if id then choices[#choices+1]=row elseif not best[k] then best[k]=row end
-    end
+  end
+  for _,v in pairs(best)do choices[#choices+1]=v end
+  table.sort(choices,function(a,b)
+   if a[2][3]~=b[2][3] then return a[2][3]>b[2][3] end
+   if a[1]~=b[1] then return a[1]<b[1] end
+   return a[2][1]<b[2][1]
+  end)
+  personal=id and live and which==0 and next(D.members.roster) and IsInRaid()
+  if personal then
+   D.members.watch(id)
+   choices={}
+   for _,v in ipairs(D.members.rank(id))do
+    choices[#choices+1]={v.key,{v.p.talents.spec,v.value or 0,v.gain,1},v}
    end
   end
+  choices=D.sortRows(choices,n,1,true)
+  frame.sortedList={query=q,order=n,spec=which,rows=choices,personal=personal}
  end
- for _,v in pairs(best)do choices[#choices+1]=v end
- table.sort(choices,function(a,b)
-  if a[2][3]~=b[2][3] then return a[2][3]>b[2][3] end
-  if a[1]~=b[1] then return a[1]<b[1] end
-  return a[2][1]<b[2][1]
- end)
- local personal=id and live and which==0 and next(D.members.roster) and IsInRaid()
- if personal then
-  D.members.watch(id)
-  choices={}
-  for _,v in ipairs(D.members.rank(id))do
-   choices[#choices+1]={v.key,{v.p.talents.spec,v.value or 0,v.gain,1},v}
-  end
- end
- choices=D.sortRows(choices,n,1,true)
  frame.gainHeader:SetText("DPS-Gewinn "..(n==2 and "↓" or n==3 and "↑" or "↕"))
  frame.order:SetText(D.sortChoices(8,1)[n].."  >")
  frame.spec:SetText((which==0 and "Alle Speccs" or D.raidSpecs[which][1]).."  >")
@@ -142,7 +149,7 @@ local function draw()
   local v=choices[(offset-1)*9+i];b:SetShown(v~=nil)
   if v then
    local it=D.raidItems[v[1]]
-   b.key=v[1];D.bindItem(b,b.key);b.title:SetText(it[1]);b.out:SetText(v[3] and D.raidSpecs[v[2][1]][1] or D.resultName(v[2][1]))
+   b.key=v[1];D.bindItem(b,b.key);b.title:SetText((n==2 or n==3) and (((offset-1)*9+i)..".  "..it[1]) or it[1]);b.out:SetText(v[3] and D.raidSpecs[v[2][1]][1] or D.resultName(v[2][1]))
    b.gain:SetText((v[2][4]==0 and "~" or "").."+"..D.number(v[2][3]).."%")
    b.unit:SetText(line(v[2]):match("%(([^()]*)%)") or "")
    b.sub:SetText(it[4].."   ·   "..it[2].."   ·   "..it[3])
@@ -158,6 +165,10 @@ local function draw()
     b.title:SetText(((offset-1)*9+i)..". "..member.p.name)
     if not member.value then b.unit:SetText("Schätzung") end
     b.sub:SetText(it[1].." · "..member.p.talents.points..(member.p.gear.lfl and " · LFL" or " · Inspect"))
+   end
+   if (n==2 or n==3) and not v.bisOnly and D.raidSpecs[v[2][1]][2]=="dps" and (not v[3] or v[3].value) then
+    b.gain:SetText(D.delta(v[2][2]))
+    b.unit:SetText("+"..D.number(v[2][3]).."%")
    end
    if v.sortText then b.sub:SetText(v.sortText.."   ·   "..it[3])end
    if not v[3] and D.resultBis(v[2][1],v[1]) then
@@ -229,9 +240,9 @@ local function make()
    end
   end)
  end
- f.prev=btn(f,15,-483,43,"<",function()offset=offset-1;draw()end)
- f.next=btn(f,60,-483,43,">",function()offset=offset+1;draw()end)
- f:EnableMouseWheel(true);f:SetScript("OnMouseWheel",function(_,v)offset=offset+(v>0 and -1 or 1);draw()end)
+ f.prev=btn(f,15,-483,43,"<",function()offset=offset-1;draw(true)end)
+ f.next=btn(f,60,-483,43,">",function()offset=offset+1;draw(true)end)
+ f:EnableMouseWheel(true);f:SetScript("OnMouseWheel",function(_,v)offset=offset+(v>0 and -1 or 1);draw(true)end)
  label(f,117,-489,620,"GameFontHighlightSmall"):SetText("Strg + Klick zum Anprobieren   ·   Klick zum Vergleichen   ·   ~ unsicher   ·   Heal = Rohheilung")
  f:SetScript("OnUpdate",function(self,dt)
   self.elapsed=(self.elapsed or 0)+dt

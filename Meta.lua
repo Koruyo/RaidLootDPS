@@ -2,8 +2,12 @@ local _,D=...
 D.metaCodes={"053303102-055030110051212051-02","053303102-055030110051212151-01","053303102-055030110051212251",D.guardBuild,D.guardFree,"053303101-055030110051212151-02"}
 D.metaNames={"17/32/2","17/33/1","17/34/0","16/32/3","19/32/0","16/33/2"}
 D.metaCaps={60,70,80,50,80,60}
+D.manaIndex=7
+D.metaCodes[7]="0531031-055030210051212251-03"
+D.metaNames[7]="13/35/3"
+D.metaCaps[7]=50
 D.metaIndex={}
-for _,i in ipairs({1,2,3,6}) do D.metaIndex[D.metaCodes[i]]=i end
+for _,i in ipairs({1,2,3,6,7}) do D.metaIndex[D.metaCodes[i]]=i end
 function D.metaGoal(i,m,all)
  if i==6 and m==1 then
   local goal=D.resultGoal(26,D.metaCodes[6],all)

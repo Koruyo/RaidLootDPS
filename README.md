@@ -1,4 +1,4 @@
-# RaidLootDPS 0.25.0
+# RaidLootDPS 0.26.0
 
 <img src="assets/logo.png" width="100" alt="RaidLootDPS">
 
@@ -44,6 +44,8 @@ Unter dem Gesamtpreis steht der Einkaufspreis für die noch fehlenden Mengen lau
 Die Item-Tooltips unter `/rld sims` zeigen die Bewertung für die ausgewählte Spezialisierung und die BiS- und Upgrade-Zuordnungen aus den Raidprofilen.
 
 ## 0.23.1
+
+Mit `/rld mana` öffnest du die Mana-Alternative 13/35/3. Verbesserter Geisterwolf und Waffen der Geister bleiben erhalten. Wähle oben die Zielanzahl und öffne „BiS für diese Skillung“. Im Profilmenü wechselt „Automatisch“ wieder auf deine gespeicherten Talente. Die Add-Szenarien setzen durchgehend aktive Gegner voraus. Die Set-Auswahl gewichtet drei und fünf Minuten gleich. Persönliche Vergleichswerte erfordern einen passenden lokalen Export.
 
 Unter `/rld skill enh` zeigt das passende Einzelzielprofil die Empfehlung für drei und fünf Minuten. Der persönliche Vergleich gilt nur für die gespeicherten Items, Verzauberungen und Talente. Für andere Sets verwendet das Addon die passenden Ergebnisse des Simulationsdienstes.
 
@@ -126,7 +128,7 @@ Jeder Vergleich übernimmt die permanente Slotverzauberung. Bei einem Zweihände
 
 ## Neu in 0.17.0
 
-- **Ausrüstung** zeigt mit `/rld gear` oder `/rld sets` die drei Schamanenrollen nebeneinander. Die 17 relevanten Slots zeigen Icon, Name und Vergleich mit der gerade getragenen Ausrüstung. Grün bedeutet identisch, Gold abweichend, Grau ungeklärt. Mouseover öffnet den Tooltip mit Item-ID und Verzauberung. Strg + Linksklick öffnet die Anprobe.
+- **Ausrüstung** zeigt mit `/rld gear` oder `/rld setwechsel` die drei Schamanenrollen nebeneinander. Die 17 relevanten Slots zeigen Icon, Name und Vergleich mit der gerade getragenen Ausrüstung. Grün bedeutet identisch, Gold abweichend, Grau ungeklärt. Mouseover öffnet den Tooltip mit Item-ID und Verzauberung. Strg + Linksklick öffnet die Anprobe.
 - Die Dropdowns über den Spalten lesen vorhandene WoW-Ausrüstungssets. Automatisch wird ein eindeutig passender Rollenname wie Enhancer, Elementar oder Heal verwendet. Andere Namen oder mehrere mögliche Sets kannst du direkt wählen. Die Zuordnung wird je Charakter über die Set-ID gespeichert. Die Auswahl wechselt keine Gegenstände im Spiel.
 - Vollständige WoW-Sets haben bei der Berechnung Vorrang. „Letztes getragenes Set“ schaltet zur bisherigen Erkennung zurück. Ignorierte oder unbekannte Slots können eine vollständige Simulation verhindern. In diesem Fall zeigt die Spalte eine Vorschau und die Berechnung verwendet ein gespeichertes Set oder Referenzdaten. Unbekannte Verzauberungen zählen als 0 und sind mit ? gekennzeichnet. Set einmal anlegen, um die Daten zu aktualisieren. Bei geändertem Simulationsauftrag mit `/reload` übertragen und nach der Fertigmeldung erneut laden.
 
@@ -274,3 +276,11 @@ In Drops, BiS, Katalog und Raidübersicht zeigt der Mauszeiger den WoW-Gegenstan
 ## Quellen
 
 Die Referenzwerte stammen aus [WoWSims Forever](https://github.com/wowsims/forever) ([MIT-Lizenz](WoWSims-LICENSE.txt)). Für Wiederherstellungsdruiden gibt es zusätzlich den [Guide von wowtbc.gg](https://wowtbc.gg/warcraftforever/bis-list/restoration-druid/).
+
+### Setwechsel
+
+„DPS-Gewinn“ bewertet persönliche Einzelitems ohne Abzug für einen verlorenen Setbonus. Das gilt auch für Sortierung, Einstufung und Beutenachrichten. „Sofort“ im Tooltip zeigt die tatsächliche Änderung beim direkten Tausch. Ein ≈ kennzeichnet eine geschätzte Korrektur. Neue Boni zählen weiterhin. Bei Heilung ist „Langfristig HPS“ separat wählbar.
+
+Über die Sortierung „Setwechsel anzeigen“ oder `/rld setwechsel` siehst du gemeinsam simulierte Wechsel für dein gespeichertes Schamanenprofil. Die lokale Simulation testet ausgewählte Partner und größere Kombinationen der besten Slot-Kandidaten. Sie übernimmt die Verzauberungen pro Slot. Der Gesamtgewinn gilt gegenüber dem Ausgangsset. Die Einzelwerte lassen sich nicht addieren. Ergebnisse erfordern den aktualisierten lokalen Simulator und ein passendes Gear-, Talent-, Berufs- und Kampfprofil.
+
+Für Verstärker mit 16/33/2 vergleicht `/rld t1` die vollständigen Einzelzielsets mit zwei, vier und fünf T1-Teilen. Die obere Zahl gilt für den mechanischen Referenzboss, die untere für einen Elementar. Ein Stern markiert Varianten mit unbestätigten Token-Drops. Im BiS-Set bilden Schultern und Stiefel das T1-Paar. Bei den persönlichen Wechseln kann sich ein anderes Paar lohnen. „T1-Wechsel“ und „Reihenfolge“ erscheinen nur mit passenden lokalen Simulationsergebnissen.

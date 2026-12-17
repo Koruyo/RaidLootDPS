@@ -67,9 +67,9 @@ local function info(tt,r)
  local function result(i)
   local item=D.forRole(r,i)
   local _,value,_,tag=D.rating(item,i)
-  local delta=value and D.metric(value,i) or D.inSet(item,i) and "Im Set" or "keine Sim"
+  local delta=value and D.gainText(item,i,value) or D.inSet(item,i) and "Im Set" or "keine Sim"
   if value and value<0 then delta="|cffff9785"..delta.."|r" end
-  D.pair(tt,"|T"..D.roleIcons[i]..":15|t "..D.roles[i]..(i~=first and " · "..D.setScenarioLabel(i,item.mode) or "").."   "..tag,delta.."  ·  "..D.gearLabel(i))
+  D.pair(tt,"|T"..D.roleIcons[i]..":15|t "..D.roles[i]..(i~=first and " · "..D.setScenarioLabel(i,item.mode) or "").."   "..tag,delta.."  ·  "..(item.setChanges and item.setChanges[i] and "ohne Setverlust" or D.gearLabel(i)))
   if item.key~=item.id then tt:AddLine("    "..item.item.name,.78,.85,.93,true) end
  end
  result(first)
@@ -92,6 +92,9 @@ local function info(tt,r)
  end
  if first==1 and selected.bis then
   local goal=D.bisSet()
+  if goal.mana then
+   D.pair(tt,"13/35/3 · "..D.labels[selected.mode],D.number(goal.dps).." / "..D.number(goal.long).." DPS (3 / 5 min)")
+  end
   if goal.single then
    D.pair(tt,"Einzelziel · "..(goal.code==D.guardBuild and "16/32/3" or "16/33/2"),D.number(goal.dps).." DPS · 3 min")
    if selected.key==260205 then tt:AddLine("Alternative mit Herz von Wyrmthalak: Dunkelmond-Karte: Maelstrom (unter 1 DPS Abstand im Mittel bei 16/32/3).",.8,.85,.9,true) end
@@ -99,6 +102,7 @@ local function info(tt,r)
   D.pair(tt,"Vollständiges BiS-Set",goal.hit.."/"..(goal.cap or D.hitCap).." Hit")
  end
  if first==1 then
+  D.tierTip(tt,selected.key)
   if not D.weaponTip(tt,selected.key) then D.aoeTip(tt,selected.key) end
   local best,data=D.wolfAdvice()
   if data and (data.raw or best~=D.direction().target) then
@@ -114,7 +118,10 @@ local function info(tt,r)
  local _,_,slot=D.rating(selected,first)
  local selectedGear=D.roleGear(first)
  if slot and selectedGear and selected.sources[first]~="Referenz" and not D.inSet(selected,first) then
-  tt:AddLine("Ersetzt "..D.itemName(selectedGear[slot]),.72,.8,.89,true)
+  D.pair(tt,"Vergleich · "..D.gearLabel(first),"statt "..D.itemName(selectedGear[slot]))
+  D.setTip(tt,selected,first)
+ elseif slot and selected.sources[first]=="Referenz" then
+  tt:AddLine("Vergleich mit dem Referenzset",.72,.8,.89,true)
  end
  if selected.item.zone=="Theorie" then tt:AddLine("Token-Drop unbestätigt",1,.65,.35) end
  D.section(tt,"Andere Rollen")
@@ -151,6 +158,7 @@ local slots={0,1,2,3,4,5,6,7,9,10,15}
 local sorts={"DPS / Gold","DPS absteigend","Preis aufsteigend","Preis absteigend","DPS aufsteigend","Name A–Z","Slot","Restkosten ↑","Restkosten ↓"}
 local function order()
  local n=D.db.sortBy and D.db.sortBy[tab]
+ if role~=3 and tab~=8 and (n==13 or n==14) then return n-11 end
  return D.sortChoices(tab,tab==7 and 1 or role)[n] and n or 1
 end
 local names={"Drops","BiS","Katalog","Enchants","Talente","Optionen","Wechselcheck","Bosse","AoE-Set","PvP-Farm","Ausrüstung"}
@@ -272,7 +280,7 @@ local function make()
    f.menu:open(self,items,current(),function(i)resetEdit();apply(i);page=1;refresh()end,math.max(w,180))
   end)
  end
- f.profile=dropdown(501,-13,195,{"Automatisch","12/36/3","17/31/3","17/31/3 Wolf","19/32/0 ohne Fokus","16/32/3 Wolf + Waffen","19/32/0 Wolf + Waffen","17/32/2 · Allround","17/33/1 · Wolf","17/34/0 · Wolf","16/33/2 · Mana"},function()return D.db.profile or 1 end,function(i) D.db.profile=i;D.prepare();D.refreshReady() end)
+ f.profile=dropdown(501,-13,195,{"Automatisch","12/36/3","17/31/3","17/31/3 Wolf","19/32/0 ohne Fokus","16/32/3 Wolf + Waffen","19/32/0 Wolf + Waffen","17/32/2 · Allround","17/33/1 · Wolf","17/34/0 · Wolf","16/33/2 · Balance","13/35/3 · Mana"},function()return D.db.profile or 1 end,function(i) D.db.profile=i;D.prepare();D.refreshReady() end)
  f.casterMenus={}
  for r=2,3 do
   local index=r
@@ -293,7 +301,14 @@ local function make()
   page=1;resetEdit();refresh()
  end
  f.order=button(f,315,-13,178,"",function(self)
-  f.menu:open(self,D.sortChoices(tab,tab==7 and 1 or role),order(),setOrder,212)
+  local choices=D.sortChoices(tab,tab==7 and 1 or role)
+  local action
+  if tab==1 or tab==2 or tab==3 or tab==9 then action=#choices+1;choices[action]="Setwechsel anzeigen" end
+  local tier
+  if tab==2 and role==1 and D.hasTierComparison(1) then tier=#choices+1;choices[tier]="T1-BiS vergleichen" end
+  f.menu:open(self,choices,order(),function(i)
+   if i==tier then D.openSets(1,-1) elseif i==action then D.openSets(role) else setOrder(i) end
+  end,212)
  end)
  local function gainOrder()
   if tab==10 then return (D.db.farmSort or 1)==1 and 2 or D.db.farmSort==2 and 3 or 1 end
@@ -307,6 +322,7 @@ local function make()
    local n=gainOrder()==2 and 5 or 2
    if bisOnly then bisSort=n else sort=n end
    page=1;resetEdit();refresh()
+  elseif tab~=8 and (gainOrder()==13 or gainOrder()==14) then setOrder(gainOrder()==13 and 14 or 13)
   else setOrder(gainOrder()==2 and 3 or 2) end
  end,24)
  function f:gainLabel(show)
@@ -318,6 +334,9 @@ local function make()
   self.gainHeader:SetPoint("TOPLEFT",ench and 548 or 716,-166)
   local metric=not ench and role==3 and "HPS" or "DPS"
   local arrow=n==2 and " ↓" or n==(ench and 5 or 3) and " ↑" or " ↕"
+  if tab~=8 and (n==13 or n==14) then
+   self.gainHeader:SetText("|cffffd27aLangfristig "..metric..(n==13 and " ↓" or " ↑").."|r");return
+  end
   self.gainHeader:SetText("|cffffd27a"..metric.."-Gewinn"..arrow.."|r")
  end
  f.armor=dropdown(629,-68,227,{"Alle Rüstungen","Nur schwere Rüstung"},function()return D.db.mailOnly and 2 or 1 end,function(n)D.db.mailOnly=n==2 end)
@@ -381,8 +400,8 @@ local function make()
  f.metaSkill=button(f,526,-132,160,"Talente anzeigen",function()
   pickTab(5,false,nil,D.metaProfile() or 1)
  end)
- f.metaMenu=dropdown(436,-526,237,{"17/32/2 · Allround","17/33/1 · Wolf","17/34/0 · Wolf","16/33/2 · Mana","Meine Empfehlung"},function()return f.metaPick==6 and 4 or f.metaPick or 5 end,function(i)
-  f.metaPick=i==4 and 6 or i<4 and i or nil
+ f.metaMenu=dropdown(436,-526,237,{"17/32/2 · Allround","17/33/1 · Wolf","17/34/0 · Wolf","16/33/2 · Balance","13/35/3 · Mana","Meine Empfehlung"},function()return f.metaPick==7 and 5 or f.metaPick==6 and 4 or f.metaPick or 6 end,function(i)
+  f.metaPick=i==5 and 7 or i==4 and 6 or i<4 and i or nil
  end)
  f.casterSkill=button(f,194,-132,204,"Set und Talente",function()pickTab(5,false,role)end)
  f.bossLink=button(f,194,-132,160,"Boss-Empfehlungen",function()pickTab(8)end)
@@ -426,7 +445,7 @@ local function make()
  end)
  f.adviceToggle=button(f,465,-13,210,"",function()if f.metaPick or f.raidProfile then
   local idx=f.metaPick or f.raidProfile
-  D.db.profile=idx==4 and 6 or idx==6 and 11 or idx+7;role=1;D.db.role=1;D.prepare();pickTab(2)
+  D.db.profile=idx==4 and 6 or idx==7 and 12 or idx==6 and 11 or idx+7;role=1;D.db.role=1;D.prepare();pickTab(2)
  elseif f.casterRole then pickTab(2) else pickTab(5,f.advising) end end)
  f.pickWolf=button(f,194,-68,325,"Mit Wolf",function() if f.casterRole then f.personal=false else f.byBoss=false end;f.panel:draw() end)
  f.pickBare=button(f,526,-68,330,"Ohne Wolf",function() if f.casterRole then f.personal=true else f.byBoss=true end;f.panel:draw() end)
@@ -542,8 +561,8 @@ local function make()
  f.empty=label(f,204,-300,642);f.empty:SetJustifyH("CENTER")
  f.browse=button(f,350,-338,160,"Katalog öffnen",function()pickTab(3)end)
  f.test=button(f,520,-338,160,"Testdrop",function()D.add(278217,nil,true)end)
- f.prev=button(f,194,-524,84,"Zurück",function() page=math.max(1,page-1);refresh() end)
- f.next=button(f,421,-524,84,"Weiter",function() page=page+1;refresh() end)
+ f.prev=button(f,194,-524,84,"Zurück",function() page=math.max(1,page-1);refresh(true) end)
+ f.next=button(f,421,-524,84,"Weiter",function() page=page+1;refresh(true) end)
  f.page=label(f,285,-530,129);f.page:SetJustifyH("CENTER")
  f.count=label(f,537,-530,319,"GameFontHighlightSmall");f.count:SetJustifyH("RIGHT")
  f.input=box(f,201,-566,650)
@@ -579,7 +598,7 @@ local function make()
   end
  end)
  f.hint=label(f,194,-601,662,"GameFontHighlightSmall")
- f:EnableMouseWheel(true);f:SetScript("OnMouseWheel",function(_,v) page=math.max(1,page-(v>0 and 1 or -1));refresh() end)
+ f:EnableMouseWheel(true);f:SetScript("OnMouseWheel",function(_,v) page=math.max(1,page-(v>0 and 1 or -1));refresh(true) end)
  f:SetScript("OnHide",function()f.menu:Hide();f.search:ClearFocus();resetEdit()end)
 end
 local function matchesFilter(r)
@@ -651,15 +670,14 @@ local function rowsForTab(matches)
 
    if group and (not matches or matches(id.." "..item.name.." "..(lookup(id) or "").." "..item.zone.." "..item.boss.." "..group)) then
     local r=D.compare(id)
-    local _,v=D.rating(r,role)
-    if matchesFilter(r) then rows[#rows+1]={id=id,slot=group,dv=v or -999} end
+    if matchesFilter(r) then rows[#rows+1]={id=id,slot=group,comparison=r} end
    end
   end
-  table.sort(rows,function(a,b) if a.dv==b.dv then return a.id<b.id end return a.dv>b.dv end)
+  table.sort(rows,function(a,b) return a.id<b.id end)
  end
  return rows
 end
-refresh=function()
+refresh=function(paging)
  if not win then return end
  local f=win
  local ench=tab==4
@@ -727,29 +745,38 @@ refresh=function()
  if opts then f.options:sync() end
  local a,total,owned
  local matches=listing and D.query(f.search:GetText())
- if farm then a=D.farmRows()
- elseif collect then a,total,owned=D.aoeRows(D.db.mode,D.db.aoeMissing)
- else a=tab>=5 and {} or rowsForTab(matches) end
- f.ownership:SetShown(tab==2)
- if tab==2 then
-  local all=#a
-  owned=0
-  local filtered={}
-  for _,entry in ipairs(a) do
-   entry.owned=D.location(entry.id)
-   if entry.owned then owned=owned+1 end
-   if bisView==1 or (bisView==3)==(entry.owned~=nil) then filtered[#filtered+1]=entry end
+ -- Only navigation reuses a snapshot. All data, order and filter changes rebuild it.
+ local snapshot=paging==true and f.sortedList
+ if snapshot and snapshot.tab==tab and snapshot.role==role then
+  a,total,owned=snapshot.rows,snapshot.total,snapshot.owned
+ else
+  if farm then a=D.farmRows()
+  elseif collect then a,total,owned=D.aoeRows(D.db.mode,D.db.aoeMissing)
+  else a=tab>=5 and {} or rowsForTab(matches) end
+  f.ownership:SetShown(tab==2)
+  if tab==2 then
+   local all=#a
+   owned=0
+   local filtered={}
+   for _,entry in ipairs(a) do
+    entry.owned=D.location(entry.id)
+    if entry.owned then owned=owned+1 end
+    if bisView==1 or (bisView==3)==(entry.owned~=nil) then filtered[#filtered+1]=entry end
+   end
+   f.ownership:SetText((bisView==1 and "Besitz "..owned.."/"..all or bisView==2 and "Fehlend "..(all-owned) or "Vorhanden "..owned).."  >")
+   a=filtered
   end
-  f.ownership:SetText((bisView==1 and "Besitz "..owned.."/"..all or bisView==2 and "Fehlend "..(all-owned) or "Vorhanden "..owned).."  >")
-  a=filtered
- end
- if listing and tab~=3 then a=D.filterList(a,matches,role,lookup) end
- f.order:SetShown(tab<=3 or tab==7 or collect)
- f.armor:SetShown(collect or tab==2)
- if tab<=3 or tab==7 or collect then
-  f.order:SetText(D.sortChoices(tab,tab==7 and 1 or role)[order()].."  >")
-  f.armor:SetText((D.db.mailOnly and "Nur schwere Rüstung" or "Alle Rüstungen").."  >")
-  a=D.sortRows(a,order(),role)
+  if listing and tab~=3 then a=D.filterList(a,matches,role,lookup) end
+  f.order:SetShown(tab<=3 or tab==7 or collect)
+  f.armor:SetShown(collect or tab==2)
+  if tab<=3 or tab==7 or collect then
+   f.order:SetText(D.sortChoices(tab,tab==7 and 1 or role)[order()].."  >")
+   f.armor:SetText((D.db.mailOnly and "Nur schwere Rüstung" or "Alle Rüstungen").."  >")
+   local by=order()
+   if tab==3 and by==1 then by=2 end
+   a=D.sortRows(a,by,role)
+  end
+  f.sortedList=listing and {rows=a,total=total,owned=owned,tab=tab,role=role} or nil
  end
  local catalog=tab==3
  for _,b in ipairs({f.search,f.searchLabel,f.clear})do b:SetShown(listing)end
@@ -800,8 +827,9 @@ refresh=function()
   local goal,exact=D.bisSet()
   local count=0
   for _,id in ipairs(goal.gear) do if D.pvpRank(id) then count=count+1 end end
-  local power=goal.single and ((goal.code==D.guardBuild and "16/32/3" or "16/33/2").." · "..D.number(goal.dps).." DPS (3 min)") or goal.night and ((exact and "Nachtlauf · " or "Referenz · ")..D.number(goal.dps).." DPS") or exact and D.number(goal.dps).." DPS (Sim)" or "Vergleichsprofil"
-  f.note:SetText("Dein Gear   "..(D.gearHit() or "?").."/"..D.hitCap.." Hit     ·     |cff65f5cbBiS-Set   "..goal.hit.."/"..(goal.cap or D.hitCap).." Hit|r     ·     "..power.."     ·     "..count..(count==1 and " PvP-Teil" or " PvP-Teile"))
+  local power=goal.mana and ("13/35/3 · "..D.number(goal.dps).." / "..D.number(goal.long).." DPS (3 / 5 min)") or goal.single and ((goal.code==D.guardBuild and "16/32/3" or "16/33/2").." · "..D.number(goal.dps).." DPS (3 min)") or goal.night and ((exact and "Nachtlauf · " or "Referenz · ")..D.number(goal.dps).." DPS") or exact and D.number(goal.dps).." DPS (Sim)" or "Vergleichsprofil"
+  local tier=D.hasTierComparison(1) and " · 2× T1" or ""
+  f.note:SetText("Dein Gear   "..(D.gearHit() or "?").."/"..D.hitCap.." Hit     ·     |cff65f5cbBiS-Set   "..goal.hit.."/"..(goal.cap or D.hitCap).." Hit|r     ·     "..power..tier.."     ·     "..count..(count==1 and " PvP-Teil" or " PvP-Teile"))
  elseif ench and (D.useGuard() or D.activeBuild()=="19/32/0 Wolf") then
   f.note:SetText("Enchant-Referenz   ·   17/31/3 mit Wolf   ·   Startausrüstung   ·   1 Ziel")
  end
@@ -836,12 +864,17 @@ refresh=function()
  if collect then f.head[2]:SetText("BESITZ")end
  if talents then f.panel:draw() end
  for i,row in ipairs(f.rows) do
-  local entry=a[(page-1)*7+i]
+  local position=(page-1)*7+i
+  local entry=a[position]
   row:SetShown(entry~=nil)
   if not entry then row.r=nil;row.e=nil end
   if entry then
    row.r=nil;row.e=nil;row.link=nil
    local mark,dim=D.rewardMark(entry.id)
+   local gainSort=ench and (bisOnly and bisSort or sort) or farm and (D.db.farmSort or 1) or order()
+   local ranked=(ench and (gainSort==2 or gainSort==5)) or (farm and gainSort<=2)
+    or (not ench and not farm and (gainSort==2 or gainSort==3 or gainSort==13 or gainSort==14 or tab==3 and gainSort==1))
+   local number=ranked and ("|cff9eb4cc"..position..".|r  ") or ""
    if row.SetAlpha then row:SetAlpha(dim and .48 or 1) end
    if row.icon.SetDesaturated then row.icon:SetDesaturated(dim) end
 
@@ -851,7 +884,7 @@ refresh=function()
     D.bindItem(row,nil)
     local title,mark,status=enchantMark(e)
     row.enchantStatus=status
-    row.title:SetText(title)
+    row.title:SetText(number..title)
     row.extra:SetText(entry.gap==0 and (e[4]>0 and "|cffffd372BiS|r" or "Kein DPS-Gewinn") or D.number(entry.gap).." DPS unter BiS")
     row.score=entry.score and (("%.3f DPS/G"):format(entry.score):gsub("%.",","))
     local rest=entry.stock.rest
@@ -870,10 +903,11 @@ refresh=function()
     D.bindItem(row,r.key,r.key==entry.id and entry.link or nil)
     local title=lookup(entry.id) or r.item.name
     local cat,v,j,tag=D.rating(r,role)
-    row.title:SetText(mark..(entry.manual and "Check · " or "")..(D.tokens[entry.id] and "Token → "..r.item.name or title))
+    local tier=tab==2 and role==1 and D.stats[r.key] and D.stats[r.key][3]==2110 and "|cff65f5cbT1|r  " or ""
+    row.title:SetText(number..mark..tier..(entry.manual and "Check · " or "")..(D.tokens[entry.id] and "Token → "..r.item.name or title))
     row.icon:SetTexture(icon(r.key))
     row.value:SetText(tag)
-    row.cost:SetText(v and D.metric(v,role) or "Keine Sim")
+    row.cost:SetText(v and D.gainText(r,role,v) or "Keine Sim")
     row.source:SetText(D.gearRole~=role and D.roleGear(role) and r.sources[role]=="Sim" and "Set-Sim" or r.sources[role] or "")
     local bits={}
     for i=1,3 do
@@ -884,6 +918,16 @@ refresh=function()
     end
     if role==1 and r.hit and r.hit<D.hitCap then
      row.source:SetText((r.sources[role] or "").."  |cffff9785"..(D.hitCap-r.hit).." Hit fehlen|r")
+    end
+    if v and r.setChanges and r.setChanges[role] then
+     local short=role==1 and r.hit and r.hit<D.hitCap
+     row.source:SetText(short and ("Ohne Set · |cffff9785−"..(D.hitCap-r.hit).." Hit|r") or "Ohne Setverlust")
+    elseif not farm and (gainSort==13 or gainSort==14) then
+     local long,n,estimate=D.setImpact(r,role)
+     if n then
+      row.cost:SetText((estimate and "≈ " or "")..D.metric(long,role))
+      row.source:SetText("Jetzt "..D.metric(v,role))
+     end
     end
     if tab==2 and entry.owned then table.insert(bits,1,"|cff65f5cb"..entry.owned.."|r") end
     row.extra:SetText(entry.enchant and ("|cff65f5cb"..entry.enchant:gsub("^Enchant [^-]+ %- ","").."|r") or table.concat(bits,"  "))
@@ -986,6 +1030,7 @@ local gearRevision=0
 local function update()
  D.readPvP()
  D.refreshGear()
+ D.refreshSetPlans()
  if D.refreshResearch then D.refreshResearch() end
  if win and win:IsShown() then if win.selection then resetEdit() end;refresh() end
 end
@@ -1002,6 +1047,7 @@ function D.openAoeItem(key)
  end
 end
 function D.refreshWindow()
+ D.refreshSetPlans()
  if win and win:IsShown() then refresh() end
 end
 local bgEvents={PLAYER_ENTERING_WORLD=true,UPDATE_BATTLEFIELD_STATUS=true,PVP_MATCH_COMPLETE=true,UPDATE_BATTLEFIELD_SCORE=true}
@@ -1140,8 +1186,13 @@ SlashCmdList.RAIDLOOTDPS=function(text)
  if text=="options" or text=="optionen" then show(6);return end
  if text=="minimap" then D.db.minimap.hide=not D.db.minimap.hide;D.applySettings();return end
  if text=="reset" then D.resetLayout();show(6);return end
- if text=="help" or text=="hilfe" then say("/rld   raid · scan · prio · items · bis · bosse · pvp · cap · bg · aoe · wechsel · ele · heal · ench · skill · builds · gear · sync · options · minimap · reset · test · clear");return end
+ if text=="help" or text=="hilfe" then say("/rld   raid · scan · prio · items · bis · setwechsel · t1 · bosse · pvp · cap · bg · aoe · wechsel · ele · heal · ench · skill · mana · builds · gear · sync · options · minimap · reset · test · clear");return end
  if text=="build" or text=="talente" or text=="skill" then show(5);if role>1 then pickTab(5,false,role) end;return end
+ if text=="t1" then D.openSets(1,-1);return end
+ if text=="setwechsel" then D.openSets(role);return end
+ if text=="mana" or text=="skill mana" then
+  role=1;D.db.role=1;show(5);pickTab(5,false,nil,D.manaIndex);return
+ end
  if text=="skill enh" then role=1;D.db.role=1;show(5);return end
  if text=="skill ele" or text=="skill heal" then
   role=text=="skill ele" and 2 or 3;D.db.role=role;show(2);pickTab(5,false,role);return

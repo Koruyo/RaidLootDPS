@@ -131,7 +131,7 @@ end
 function D.roleText(r,role)
  r=D.forRole(r,role)
  local cat,v,j,tag=D.rating(r,role)
- return "|T"..D.roleIcons[role]..":14|t "..D.roles[role].." · "..D.setScenarioLabel(role,r.mode)..(r.id~=r.key and " → "..r.item.name or "").."  "..tag..(v and "  "..D.metric(v,role).." · "..r.sources[role] or "")
+ return "|T"..D.roleIcons[role]..":14|t "..D.roles[role].." · "..D.setScenarioLabel(role,r.mode)..(r.id~=r.key and " → "..r.item.name or "").."  "..tag..(v and "  "..D.gainText(r,role,v).." · "..(r.setChanges and r.setChanges[role] and "ohne Setverlust" or r.sources[role]) or "")
 end
 function D.compare(id)
  local key=D.tokens[id] or id
@@ -211,7 +211,7 @@ function D.message(r,link,role)
  local mode=role>1 and D.casterLabel(role) or D.labels[r.mode]
  local bis=cat=="BiS" and (role==1 and r.bis or "BiS (Set-Sim)") or nil
  local tok=link and D.tokens[r.id] and " → "..r.item.name or ""
- return (link or ("["..r.item.name.."]"))..tok.." · "..spec..(bis and " · "..bis or "").." · "..source.." "..mode.." · "..D.metric(v,role).." vs "..old
+ return (link or ("["..r.item.name.."]"))..tok.." · "..spec..(bis and " · "..bis or "").." · "..source.." "..mode.." · "..D.gainText(r,role,v)..(r.setChanges and r.setChanges[role] and " ohne Setverlust" or "").." vs "..old
 end
 -- Cache per list refresh, including failed lookups. Only the full recipe
 -- estimate may fall back to the bundled price snapshot.

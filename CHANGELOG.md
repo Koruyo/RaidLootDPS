@@ -1,5 +1,14 @@
 # RaidLootDPS
 
+## 0.26.0 — 2026-12-17
+
+- Exclude outgoing set penalties from personal item DPS gains, sorting and loot messages. Keep the immediate change in tooltips and show actual joint gains in `/rld setwechsel`. Extended results support up to seven pieces and an equip order.
+- Show Enhancement T1 milestones in tooltips and the BiS list. Compare two-, four- and five-piece sets on single targets and elementals with `/rld t1`. Flag unconfirmed drops and separate personal swap gains from full-set DPS.
+- Rank the entire filtered list before pagination, show continuous positions and identify the replaced item in the comparison tooltip.
+- Keep one sorted result list when paging with buttons or the mouse wheel. Rank trinkets by gain across all pages, including dimmed quest rewards. Keep unmeasured BiS rows behind measured gains.
+- Add the 13/35/3 Enhancement mana alternative with Improved Ghost Wolf and Spirit Weapons. Use `/rld mana` to compare three- and five-minute fights and open the matching BiS list.
+- Provide separate gear sets for one, two, three and five targets and Onyxia P1, with mail-only alternatives and personal results for matching local snapshots.
+
 ## 0.25.0 — 2026-12-17
 
 - Update single-target Enhancement gear, tooltips and talent advice for short and long fights. Match local swap results by equipment, enchants, build and scenario.

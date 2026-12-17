@@ -17,6 +17,25 @@ local function split(t)
  end
  return table.concat(totals,"/")
 end
+local function showPage()
+ local rows=f.sortedRows or {}
+ local pages=math.max(1,math.ceil(#rows/9))
+ page=math.min(pages,math.max(1,page))
+ f.prev:SetEnabled(page>1);f.next:SetEnabled(page<pages);f.page:SetText(page.." / "..pages)
+ for i,b in ipairs(f.rows)do
+  local a=rows[(page-1)*9+i]
+  b.swapSlot=a and a.slot
+  D.bindItem(b,a and a[1]);b:SetShown(a~=nil)
+  if a then
+   b.icon:SetShown(a[1]~=nil)
+   if a[1] then local tex=C_Item and C_Item.GetItemIconByID or GetItemIcon;b.icon:SetTexture(tex and tex(a[1]) or 134400)end
+   local mark,dim=D.rewardMark(a[1])
+   b.title:SetText(mark..a[2]);b.mid:SetText(a[3]);b.value:SetText(a[4])
+   if b.SetAlpha then b:SetAlpha(dim and .48 or 1) end
+   if b.icon.SetDesaturated then b.icon:SetDesaturated(dim) end
+  end
+ end
+end
 local function make()
  f=CreateFrame("Frame","RaidLootDPSResearch",UIParent,"BackdropTemplate")
  f:SetSize(756,550);f:SetPoint("CENTER");f:SetFrameStrata("DIALOG");f:SetClampedToScreen(true)
@@ -106,13 +125,13 @@ local function make()
   end)
   f.rows[i]=b
  end
- f.prev=D.button(f,16,-470,50,"<",function()page=page-1;draw()end)
- f.next=D.button(f,72,-470,50,">",function()page=page+1;draw()end)
+ f.prev=D.button(f,16,-470,50,"<",function()page=page-1;showPage()end)
+ f.next=D.button(f,72,-470,50,">",function()page=page+1;showPage()end)
  f.page=label(f,138,-477,124)
  f.note=label(f,16,-516,726,"GameFontHighlightSmall")
  f.copy=CreateFrame("EditBox",nil,f,"InputBoxTemplate");f.copy:SetSize(438,24);f.copy:SetPoint("TOPLEFT",280,-470);f.copy:SetAutoFocus(false)
  f.copy:SetScript("OnEditFocusGained",function(self) self:HighlightText()end)
- f:EnableMouseWheel(true);f:SetScript("OnMouseWheel",function(_,v)page=page+(v>0 and -1 or 1);draw()end)
+ f:EnableMouseWheel(true);f:SetScript("OnMouseWheel",function(_,v)page=page+(v>0 and -1 or 1);showPage()end)
 end
 function D.researchProfile(i)
  local data=D.nightSpecs[i]
@@ -164,8 +183,8 @@ local function trinketRows(rows,unit)
   end
  end
  table.sort(rows,function(a,b)
-  if a.dim~=b.dim then return not a.dim end
   if order~=4 and a.score~=b.score then return a.score>b.score end
+  if a.dim~=b.dim then return not a.dim end
   if a.name~=b.name then return a.name<b.name end
   return a[1]<b[1]
  end)
@@ -229,8 +248,16 @@ draw=function()
    note="Stärkstes getestetes Gesamtset. Strg + Klick zum Anprobieren. Einzeltausch separat bewertet."
   elseif section==2 then
    for _,v in ipairs(r.upgrades)do
-    if spec<25 or spec>27 or D.skillAllowed(v[3]) then add(v[3],D.itemName(v[3]),D.slot[v[2]+1],(v[1]>0 and "|cff65f5cb+" or "|cffff9984")..D.number(v[1]).." "..unit.."|r") end
+    if spec<25 or spec>27 or D.skillAllowed(v[3]) then
+     add(v[3],D.itemName(v[3]),D.slot[v[2]+1],(v[1]>0 and "|cff65f5cb+" or "|cffff9984")..D.number(v[1]).." "..unit.."|r")
+     rows[#rows].gain=v[1]
+    end
    end
+   table.sort(rows,function(a,b)
+    if a.gain==b.gain then return a[1]<b[1] end
+    return a.gain>b.gain
+   end)
+   for i,row in ipairs(rows)do row[2]=i..".  "..row[2] end
    note="Tausch am Ausgangsset. Für beide Schmuckplätze und weitere Items öffne „Schmuck“. Bei Tanks zählt weniger Schaden."
   elseif section==3 then
    for k,v in pairs(r.weights)do add(nil,k,v,r.endweights[k]) end
@@ -265,22 +292,8 @@ draw=function()
   note="Referenzlauf mit anderen Berufen. Unter Ausrüstung den aktuellen Vergleich laden."
  end
  f.summary:SetText(header);f.note:SetText(note)
- local pages=math.max(1,math.ceil(#rows/9))
- page=math.min(pages,math.max(1,page))
- f.prev:SetEnabled(page>1);f.next:SetEnabled(page<pages);f.page:SetText(page.." / "..pages)
- for i,b in ipairs(f.rows)do
-  local a=rows[(page-1)*9+i]
-  b.swapSlot=a and a.slot
-  D.bindItem(b,a and a[1]);b:SetShown(a~=nil)
-  if a then
-   b.icon:SetShown(a[1]~=nil)
-   if a[1] then local tex=C_Item and C_Item.GetItemIconByID or GetItemIcon;b.icon:SetTexture(tex and tex(a[1]) or 134400)end
-   local mark,dim=D.rewardMark(a[1])
-   b.title:SetText(mark..a[2]);b.mid:SetText(a[3]);b.value:SetText(a[4])
-   if b.SetAlpha then b:SetAlpha(dim and .48 or 1) end
-   if b.icon.SetDesaturated then b.icon:SetDesaturated(dim) end
-  end
- end
+ f.sortedRows=rows
+ showPage()
 end
 function D.openResearch(i,view,zone)
  source=zone or 1;globalOnly=false

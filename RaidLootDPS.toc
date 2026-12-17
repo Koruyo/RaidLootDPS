@@ -3,7 +3,7 @@
 ## Notes: BiS gear, upgrade estimates and raid loot priorities for all classes and specializations. /rld sims
 ## Notes-deDE: BiS, Upgrades und Beuteprioritäten für alle Klassen und Spezialisierungen. /rld sims
 ## Author: Koruyo
-## Version: 0.25.0
+## Version: 0.26.0
 ## X-Website: https://github.com/Koruyo/RaidLootDPS
 ## IconTexture: Interface\Icons\Spell_Nature_Lightning
 ## OptionalDeps: Auctionator, LFL, Syndicator
@@ -33,6 +33,7 @@ Equipment.lua
 GearSets.lua
 ProgressResults.lua
 MetaSets.lua
+ManaSets.lua
 MultiResults.lua
 AllroundResults.lua
 NightResults.lua
@@ -56,6 +57,8 @@ MemberResults.lua
 Members.lua
 ItemPreview.lua
 Sorting.lua
+ComboResults.lua
+SetPlans.lua
 Raid.lua
 Research.lua
 ResultIndex.lua

@@ -9,7 +9,7 @@ if profile and not profile.legacy and profile.best==D.metaCodes[2] and
  updated.goal={unpack(previous)}
  updated.goal[14]=260205
  updated.best=D.metaCodes[6]
- updated.value=1119.47
+ updated.value=1119.76
  updated.single=true
  updated.talents=866
  D.nightSpecs[26]=updated
@@ -26,4 +26,21 @@ function D.singleAdvice()
  if not D.singleBuild(D.adviceKey) then return end
  local builds=D.singleSnapshot.builds
  return {single=true,count=866,ranked={builds[D.guardBuild],builds[D.metaCodes[6]]}}
+end
+
+-- Match the character's local export, including all enchants. The profile
+-- picker changes the preview build but must never change the equipment key.
+function D.manaSample(mode)
+ local data=D.manaSnapshot
+ local key=D.simKey(1)
+ if not data or not key or not D.gearSets[1] or D.gearSets[1].hasUnknown then return end
+ if D.skillKey and D.skillKey~="" and D.skillKey~=data.skills then return end
+ local m,gear=key:match("^1;(%d);[%d%-]+;(.+)$")
+ if tonumber(m)==mode and gear==data.gear then return data.modes[mode] end
+end
+
+function D.manaSwap(code,id)
+ local sample=D.manaSample(D.db.mode)
+ local swaps=sample and sample.swaps[code]
+ return swaps and swaps[id]
 end

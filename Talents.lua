@@ -164,9 +164,10 @@ function D.talentPanel(f,label,button,fill)
   local pick=1
   local caster=f.casterRole
   local meta=f.metaPick
-  local strikes=meta and (meta==6 and 1 or meta-1)
-  local tidal=meta and (meta==6 and 2 or 3-meta)
-  local multi=meta and D.multiAdvice()
+  local mana=meta==D.manaIndex
+  local strikes=mana and 2 or meta and (meta==6 and 1 or meta-1)
+  local tidal=mana and 3 or meta and (meta==6 and 2 or 3-meta)
+  local multi=meta and not mana and D.multiAdvice()
   local raid=guided and not caster and not meta and D.raidRecommendation()
   local entry,slot
   if raid then
@@ -306,6 +307,21 @@ function D.talentPanel(f,label,button,fill)
     adviceLines[3]:SetText(pick==1 and "Beste durchschnittliche Leistung für dein Set. Die BiS-Liste zeigt ein späteres Ausrüstungsziel." or "Für die allgemeine Empfehlung oben links auf „Jetzt skillen“ klicken.")
    end
    f.hint:SetText("Grün hinzufügen, Rot entfernen. Bei bis zu 0,05 Prozentpunkten Abstand zählt ab 15 s weniger Manamangel.")
+  elseif mana then
+   local set=D.metaGoal(meta,D.db.mode)
+   local sample=D.manaSample(D.db.mode)
+   foot:SetText(D.labels[D.db.mode].."  ·  13/35/3  ·  "..(hit or "?").."/50 Hit  ·  Geisterwolf 2/2  ·  Waffen der Geister 1/1")
+   local function compare(label,row)
+    return label.."   ·   "..D.number(row[1][1]).." / "..D.number(row[2][1]).." DPS   ·   "..D.number(row[2][2]).." s Manamangel"
+   end
+   adviceLines[1]:SetText("BiS 13/35/3   ·   "..D.number(set.dps).." / "..D.number(set.long).." DPS   ·   "..D.number(set.oom).." s Manamangel")
+   adviceLines[2]:SetText(sample and compare("Dein Set 13/35/3",sample.rows) or "Elementarwaffen 2/3   ·   Verbesserter Sturmschlag 2/2   ·   Gezeitenfokus 3/5")
+   adviceLines[3]:SetText(sample and compare("Dein Set 16/33/2",sample.normal) or "Für dein Set liegt noch kein passender Mana-Vergleich vor.")
+   if sample and D.db.mode>=2 then
+    f.hint:SetText("17/33/1 bei dauerhaften Adds · "..D.number(sample.adds[1][1]).." / "..D.number(sample.adds[2][1]).." DPS (3 / 5 min) · "..D.number(sample.adds[2][2]).." s Manamangel bei 5 min")
+   else
+    f.hint:SetText("DPS über 3 / 5 Minuten. Manamangel im 5-Minuten-Kampf. Oben rechts öffnest du die BiS-Liste.")
+   end
   elseif meta then
    local goal=D.metaGoal(meta,D.db.mode)
    foot:SetText(D.labels[D.db.mode].."    ·    "..D.metaNames[meta].."    ·    "..(hit or "?").."/"..D.metaCaps[meta].." Hit    ·    Geisterwolf 2/2    ·    Waffen der Geister 1/1")
