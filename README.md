@@ -128,7 +128,7 @@ Jeder Vergleich übernimmt die permanente Slotverzauberung. Bei einem Zweihände
 
 ## Neu in 0.17.0
 
-- **Ausrüstung** zeigt mit `/rld gear` oder `/rld setwechsel` die drei Schamanenrollen nebeneinander. Die 17 relevanten Slots zeigen Icon, Name und Vergleich mit der gerade getragenen Ausrüstung. Grün bedeutet identisch, Gold abweichend, Grau ungeklärt. Mouseover öffnet den Tooltip mit Item-ID und Verzauberung. Strg + Linksklick öffnet die Anprobe.
+- **Ausrüstung** zeigt mit `/rld gear` oder `/rld sets` die drei Schamanenrollen nebeneinander. Die 17 relevanten Slots zeigen Icon, Name und Vergleich mit der gerade getragenen Ausrüstung. Grün bedeutet identisch, Gold abweichend, Grau ungeklärt. Mouseover öffnet den Tooltip mit Item-ID und Verzauberung. Strg + Linksklick öffnet die Anprobe.
 - Die Dropdowns über den Spalten lesen vorhandene WoW-Ausrüstungssets. Automatisch wird ein eindeutig passender Rollenname wie Enhancer, Elementar oder Heal verwendet. Andere Namen oder mehrere mögliche Sets kannst du direkt wählen. Die Zuordnung wird je Charakter über die Set-ID gespeichert. Die Auswahl wechselt keine Gegenstände im Spiel.
 - Vollständige WoW-Sets haben bei der Berechnung Vorrang. „Letztes getragenes Set“ schaltet zur bisherigen Erkennung zurück. Ignorierte oder unbekannte Slots können eine vollständige Simulation verhindern. In diesem Fall zeigt die Spalte eine Vorschau und die Berechnung verwendet ein gespeichertes Set oder Referenzdaten. Unbekannte Verzauberungen zählen als 0 und sind mit ? gekennzeichnet. Set einmal anlegen, um die Daten zu aktualisieren. Bei geändertem Simulationsauftrag mit `/reload` übertragen und nach der Fertigmeldung erneut laden.
 
